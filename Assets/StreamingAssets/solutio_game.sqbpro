@@ -1,13 +1,58 @@
-<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="solutio_game.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="1"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="2914"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="heroes" custom_title="0" dock_id="1" table="4,6:mainheroes"/><dock_state state="000000ff00000000fd00000001000000020000043c000002befc0100000001fb000000160064006f0063006b00420072006f007700730065003101000000000000043c0000011e00ffffff000002580000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings><table schema="main" name="heroes" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="51"/><column index="2" value="148"/><column index="3" value="62"/><column index="4" value="76"/><column index="5" value="75"/><column index="6" value="55"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="user_settings" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="52"/><column index="2" value="74"/><column index="3" value="91"/><column index="4" value="57"/><column index="5" value="156"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table></browse_table_settings></tab_browse><tab_sql><sql name="SQL 1*">CREATE TABLE IF NOT EXISTS user_settings (
-    id_user        INTEGER PRIMARY KEY,
-    ai_difficulty  TEXT    NOT NULL DEFAULT 'Normal'
-                   CHECK(ai_difficulty IN ('Easy', 'Normal', 'Hard', 'Nightmare')),
-    preferred_map  TEXT    NOT NULL DEFAULT 'Random',
-    fps_limit      INTEGER NOT NULL DEFAULT 144
-                   CHECK(fps_limit IN (0, 60, 144, 240, 360)),
-    updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_user) REFERENCES users(id_user) ON DELETE CASCADE
-);
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="solutio_game.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="1"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="2856"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="heroes" custom_title="0" dock_id="1" table="4,6:mainheroes"/><dock_state state="000000ff00000000fd00000001000000020000053500000390fc0100000001fb000000160064006f0063006b00420072006f00770073006500310100000000000005350000012e00ffffff000002790000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings><table schema="main" name="heroes" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="51"/><column index="2" value="159"/><column index="3" value="63"/><column index="4" value="79"/><column index="5" value="77"/><column index="6" value="56"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table></browse_table_settings></tab_browse><tab_sql><sql name="SQL 1*">-- Solutio, День 15: славянский состав героев (51 = 17 танков / 17 керри / 17 поддержек)
+-- ID 1–20: переименование, статы прежние. ID 21–51: новые герои.
 
-INSERT OR IGNORE INTO user_settings (id_user)
-SELECT id_user FROM users;</sql><current_tab id="0"/></tab_sql></sqlb_project>
+UPDATE heroes SET hero_name = 'Мать Сыра Земля' WHERE id_hero = 1;
+UPDATE heroes SET hero_name = 'Святогор' WHERE id_hero = 2;
+UPDATE heroes SET hero_name = 'Змей Горыныч' WHERE id_hero = 3;
+UPDATE heroes SET hero_name = 'Волкодлак' WHERE id_hero = 4;
+UPDATE heroes SET hero_name = 'Вий' WHERE id_hero = 5;
+UPDATE heroes SET hero_name = 'Ырка' WHERE id_hero = 6;
+UPDATE heroes SET hero_name = 'Кощеева дочь' WHERE id_hero = 7;
+UPDATE heroes SET hero_name = 'Домовой' WHERE id_hero = 8;
+UPDATE heroes SET hero_name = 'Сирин' WHERE id_hero = 9;
+UPDATE heroes SET hero_name = 'Баба-Яга' WHERE id_hero = 10;
+UPDATE heroes SET hero_name = 'Кощей Бессмертный' WHERE id_hero = 11;
+UPDATE heroes SET hero_name = 'Водяной' WHERE id_hero = 12;
+UPDATE heroes SET hero_name = 'Лихо Одноглазое' WHERE id_hero = 13;
+UPDATE heroes SET hero_name = 'Леший' WHERE id_hero = 14;
+UPDATE heroes SET hero_name = 'Полуденница' WHERE id_hero = 15;
+UPDATE heroes SET hero_name = 'Соловей-Разбойник' WHERE id_hero = 16;
+UPDATE heroes SET hero_name = 'Упырь' WHERE id_hero = 17;
+UPDATE heroes SET hero_name = 'Алконост' WHERE id_hero = 18;
+UPDATE heroes SET hero_name = 'Банник' WHERE id_hero = 19;
+UPDATE heroes SET hero_name = 'Кикимора' WHERE id_hero = 20;
+
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (21, 'Чудо-Юдо', 'Tank', 44, 12, 910);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (22, 'Тугарин Змеевич', 'Tank', 51, 10, 880);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (23, 'Идолище Поганое', 'Tank', 36, 13, 970);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (24, 'Горыня', 'Tank', 42, 14, 870);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (25, 'Дубыня', 'Tank', 47, 11, 930);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (26, 'Усыня', 'Tank', 39, 12, 960);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (27, 'Чур', 'Tank', 33, 16, 880);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (28, 'Болотник', 'Tank', 45, 10, 960);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (29, 'Настасья-поляница', 'Tank', 49, 11, 890);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (30, 'Царь-девица', 'Tank', 37, 15, 890);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (31, 'Огненный Змей', 'Carry', 94, 1, 400);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (32, 'Мара', 'Carry', 90, 2, 410);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (33, 'Лихорадка', 'Carry', 82, 3, 460);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (34, 'Навка', 'Carry', 85, 2, 450);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (35, 'Ночница', 'Carry', 79, 4, 460);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (36, 'Вила', 'Carry', 83, 3, 440);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (37, 'Стрига', 'Carry', 91, 2, 390);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (38, 'Марья Моревна', 'Carry', 76, 4, 480);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (39, 'Чёрный всадник', 'Carry', 87, 3, 420);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (40, 'Шишига', 'Carry', 81, 3, 470);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (41, 'Морена', 'Support', 52, 6, 570);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (42, 'Гамаюн', 'Support', 48, 7, 600);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (43, 'Кот Баюн', 'Support', 57, 5, 550);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (44, 'Макошь', 'Support', 44, 8, 620);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (45, 'Мавка', 'Support', 55, 6, 550);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (46, 'Берегиня', 'Support', 40, 8, 650);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (47, 'Жар-птица', 'Support', 59, 5, 530);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (48, 'Василиса Премудрая', 'Support', 51, 7, 580);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (49, 'Обдериха', 'Support', 53, 6, 560);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (50, 'Жива', 'Support', 46, 7, 610);
+INSERT INTO heroes (id_hero, hero_name, hero_role, base_attack, base_armor, base_hp) VALUES (51, 'Хозяйка Медной горы', 'Support', 58, 6, 520);
+
+-- Контроль: должно получиться Carry 17, Support 17, Tank 17.
+SELECT hero_role, COUNT(*) FROM heroes GROUP BY hero_role;</sql><current_tab id="0"/></tab_sql></sqlb_project>

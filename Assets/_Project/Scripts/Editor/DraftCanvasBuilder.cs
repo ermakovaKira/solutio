@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Solutio.Draft;
 using Solutio.Session;
 using Solutio.UI;
@@ -6,6 +6,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Solutio.EditorTools
@@ -17,6 +18,12 @@ namespace Solutio.EditorTools
     ///    (нет пересчёта разметки во время игры — важно для 360+ FPS);
     /// 3) связывает все поля компонентов через SerializedObject и сохраняет префаб DraftCanvas.prefab;
     /// 4) назначает экземпляру в сцене ссылки на SessionConfigurator и MainMenuController.
+    /// Пункт «Solutio → Перестроить сетку героев драфта» (День 15) меняет в префабе только HeroGrid:
+    /// экземпляр в сцене, его ссылки (DraftController, EquipmentController, портреты) и остальная вёрстка не трогаются.
+    /// Сетка — все 51 герой на одном экране, как в Dota 2: три ряда по 17 карточек (танки, керри, поддержка),
+    /// без текстовых подписей ролей (роль видна по цвету ореола). Своего видеофона у канваса нет: позади драфта
+    /// камера рисует подложку DraftBackdrop (видео святилища + Light2D + Bloom, «Solutio → Собрать подложку драфта»),
+    /// поэтому затемнение, виньетка и тени здесь полупрозрачные и фиолетовые.
     /// </summary>
     public static class DraftCanvasBuilder
     {
@@ -24,21 +31,31 @@ namespace Solutio.EditorTools
         private const string PrefabFolder = "Assets/_Project/Prefabs/UI";
         private const string PrefabPath = PrefabFolder + "/DraftCanvas.prefab";
         private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
-        private const string VideoTexturePath = "Assets/_Project/Materials/RT_VideoBg.renderTexture";
         private const string CanvasName = "DraftCanvas";
 
-        private const int CardsPerRow = 7;
-        private const float CardWidth = 140f;
-        private const float CardHeight = 164f;
-        private const float CardSpacing = 14f;
+        private const string HeroGridName = "HeroGrid";
+
+        private const string LegacyVideoLayerName = "Bg_Video";
+        private const string LegacyMysticLayerName = "Bg_Mystic";
+
+        // Сетка под пул 17 / 17 / 17: ширина 17 × 100 + 16 × 8 = 1828 из 1920, высота 3 × 160 + 2 × 14 = 508.
+        private const int CardsPerRow = 17;
+        private const float CardWidth = 100f;
+        private const float CardHeight = 160f;
+        private const float CardSpacing = 8f;
         private const float RowSpacing = 14f;
-        private const float RowLabelWidth = 160f;
+        private const float GridOffsetY = -90f;
 
         private const float TeamPanelWidth = 740f;
         private const float PickSlotWidth = 128f;
         private const float PickSlotHeight = 150f;
         private const float PickSlotStep = 143f;
         private const float BanSlotSize = 56f;
+
+        // Слои поверх подложки DraftBackdrop: достаточно тёмные для читаемости, но пропускают свет святилища
+        private const float DimAlpha = 0.24f;
+        private const float VignetteAlpha = 0.6f;
+        private const float ShadeAlpha = 0.82f;
         private const float BanSlotStep = 66f;
 
         private static TMP_FontAsset _font;
@@ -87,8 +104,8 @@ namespace Solutio.EditorTools
             GameObject prefabInstance = PrefabUtility.SaveAsPrefabAssetAndConnect(canvasObject, PrefabPath, InteractionMode.UserAction);
 
             // Ссылки на объекты сцены назначаются уже экземпляру (в префаб-ассет их записать нельзя)
-            SessionConfigurator configurator = Object.FindFirstObjectByType<SessionConfigurator>();
-            MainMenuController mainMenu = Object.FindFirstObjectByType<MainMenuController>();
+            SessionConfigurator configurator = FindInActiveScene<SessionConfigurator>();
+            MainMenuController mainMenu = FindInActiveScene<MainMenuController>();
 
             DraftViewController instanceView = prefabInstance.GetComponent<DraftViewController>();
             SerializedObject viewSo = new SerializedObject(instanceView);
@@ -102,6 +119,108 @@ namespace Solutio.EditorTools
 
             Debug.Log($"<color=#307082>[DraftCanvasBuilder]</color> DraftCanvas собран и сохранён: {PrefabPath}. " +
                       $"SessionConfigurator: {(configurator != null ? "найден" : "НЕ найден")}, MainMenuController: {(mainMenu != null ? "найден" : "НЕ найден")}.");
+        }
+
+        [MenuItem("Solutio/Перестроить сетку и фон драфта")]
+        public static void RebuildHeroGrid()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null)
+            {
+                EditorUtility.DisplayDialog("Префаб не найден", $"Не найден {PrefabPath}. Сначала соберите его: Solutio → Собрать DraftCanvas.", "OK");
+                return;
+            }
+
+            if (SceneManager.GetActiveScene().isDirty)
+            {
+                bool proceed = EditorUtility.DisplayDialog(
+                    "В сцене есть несохранённые изменения",
+                    "Префаб будет перезаписан, экземпляр в сцене обновится сам. Продолжить?",
+                    "Продолжить",
+                    "Отмена");
+
+                if (!proceed)
+                {
+                    return;
+                }
+            }
+
+            if (!PrepareAssets())
+            {
+                return;
+            }
+
+            _uiLayer = LayerMask.NameToLayer("UI");
+
+            GameObject contents = PrefabUtility.LoadPrefabContents(PrefabPath);
+            try
+            {
+                DraftViewController view = contents.GetComponent<DraftViewController>();
+                if (view == null)
+                {
+                    Debug.LogError($"[DraftCanvasBuilder] В корне {PrefabPath} нет DraftViewController — сетка не перестроена.");
+                    return;
+                }
+
+                RectTransform rootRect = (RectTransform)contents.transform;
+                Transform oldGrid = rootRect.Find(HeroGridName);
+                int siblingIndex = oldGrid != null ? oldGrid.GetSiblingIndex() : -1;
+                int oldCardCount = oldGrid != null ? oldGrid.GetComponentsInChildren<DraftHeroCard>(true).Length : 0;
+                if (oldGrid != null)
+                {
+                    Object.DestroyImmediate(oldGrid.gameObject);
+                }
+
+                RectTransform gridRect = BuildHeroGrid(rootRect, out DraftHeroCard[] tankCards, out DraftHeroCard[] carryCards, out DraftHeroCard[] supportCards);
+                if (siblingIndex >= 0)
+                {
+                    // Порядок отрисовки сохраняется: сетка остаётся под панелью выбора и кнопкой выхода
+                    gridRect.SetSiblingIndex(siblingIndex);
+                }
+
+                int removedLayers = RemoveLegacyLayer(rootRect, LegacyVideoLayerName) + RemoveLegacyLayer(rootRect, LegacyMysticLayerName);
+                ApplyBackdropFriendlyBackground(rootRect);
+
+                SerializedObject so = new SerializedObject(view);
+                SetArray(so, "tankCards", tankCards);
+                SetArray(so, "carryCards", carryCards);
+                SetArray(so, "supportCards", supportCards);
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath, out bool saved);
+                if (!saved)
+                {
+                    Debug.LogError($"[DraftCanvasBuilder] Не удалось сохранить {PrefabPath}.");
+                    return;
+                }
+
+                Debug.Log($"<color=#307082>[DraftCanvasBuilder]</color> Сетка героев перестроена: было карточек {oldCardCount}, стало {tankCards.Length + carryCards.Length + supportCards.Length} " +
+                          $"({CardsPerRow} × 3, карточка {CardWidth:0}×{CardHeight:0}), фон прозрачен для подложки (убрано старых слоёв: {removedLayers}). Экземпляр в сцене и его ссылки сохранены.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
+        private static T FindInActiveScene<T>() where T : Component
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid())
+            {
+                return null;
+            }
+
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                T component = roots[i].GetComponentInChildren<T>(true);
+                if (component != null)
+                {
+                    return component;
+                }
+            }
+
+            return null;
         }
 
         #region Assets
@@ -304,34 +423,24 @@ namespace Solutio.EditorTools
             view = root.AddComponent<DraftViewController>();
             RectTransform rootRect = (RectTransform)root.transform;
 
-            // Фон: видеофон главного меню (RT_VideoBg) + затемнение, перехватывающее клики по меню
-            RenderTexture videoTexture = AssetDatabase.LoadAssetAtPath<RenderTexture>(VideoTexturePath);
-            if (videoTexture != null)
-            {
-                RectTransform videoRect = CreateRect("Bg_Video", rootRect);
-                Stretch(videoRect, 0f, 0f, 0f, 0f);
-                RawImage video = videoRect.gameObject.AddComponent<RawImage>();
-                video.texture = videoTexture;
-                video.raycastTarget = false;
-            }
-
+            // Фон рисует камера (подложка DraftBackdrop); здесь только затемнение, перехватывающее клики по меню
             RectTransform dimRect = CreateRect("Bg_Dim", rootRect);
             Stretch(dimRect, 0f, 0f, 0f, 0f);
-            Image dim = AddImage(dimRect, null, WithAlpha(DraftPalette.Obsidian, 0.62f));
+            Image dim = AddImage(dimRect, null, WithAlpha(DraftPalette.MysticDeep, DimAlpha));
             dim.raycastTarget = true;
 
             RectTransform vignetteRect = CreateRect("Bg_Vignette", rootRect);
             Stretch(vignetteRect, 0f, 0f, 0f, 0f);
-            AddImage(vignetteRect, _vignetteSprite, Color.black);
+            AddImage(vignetteRect, _vignetteSprite, WithAlpha(DraftPalette.MysticVignette, VignetteAlpha));
 
             RectTransform topShade = CreateRect("Bg_TopShade", rootRect);
             Place(topShade, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -210f), new Vector2(0f, 420f), new Vector2(0.5f, 0.5f));
             topShade.localRotation = Quaternion.Euler(0f, 0f, 180f);
-            AddImage(topShade, _gradientSprite, WithAlpha(DraftPalette.Obsidian, 0.95f));
+            AddImage(topShade, _gradientSprite, WithAlpha(DraftPalette.MysticDeep, ShadeAlpha));
 
             RectTransform bottomShade = CreateRect("Bg_BottomShade", rootRect);
             Place(bottomShade, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 260f), new Vector2(0.5f, 0f));
-            AddImage(bottomShade, _gradientSprite, WithAlpha(DraftPalette.Obsidian, 0.95f));
+            AddImage(bottomShade, _gradientSprite, WithAlpha(DraftPalette.MysticDeep, ShadeAlpha));
 
             // Верхняя полоса: команды по краям, заголовок фазы по центру
             BuildTeamPanel(rootRect, DraftSide.User, out TMP_Text userTitle, out DraftSlotView[] userPicks, out DraftSlotView[] userBans, out DraftTimerBar userTimer);
@@ -339,14 +448,7 @@ namespace Solutio.EditorTools
             BuildHeader(rootRect, out TMP_Text phaseText, out TMP_Text turnText, out Image turnGlow, out TMP_Text stepText, out TMP_Text matchInfoText);
 
             // Сетка героев по ролям
-            RectTransform gridRect = CreateRect("HeroGrid", rootRect);
-            float gridWidth = RowLabelWidth + CardsPerRow * CardWidth + (CardsPerRow - 1) * CardSpacing;
-            float gridHeight = 3f * CardHeight + 2f * RowSpacing;
-            Place(gridRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(gridWidth, gridHeight));
-
-            DraftHeroCard[] tankCards = BuildRow(gridRect, 0, "ТАНКИ", "Tank", DraftPalette.RoleTank);
-            DraftHeroCard[] carryCards = BuildRow(gridRect, 1, "КЕРРИ", "Carry", DraftPalette.RoleCarry);
-            DraftHeroCard[] supportCards = BuildRow(gridRect, 2, "ПОДДЕРЖКА", "Support", DraftPalette.RoleSupport);
+            BuildHeroGrid(rootRect, out DraftHeroCard[] tankCards, out DraftHeroCard[] carryCards, out DraftHeroCard[] supportCards);
 
             DraftSelectionPanel selectionPanel = BuildSelectionPanel(rootRect);
             Button leaveButton = BuildLeaveButton(rootRect);
@@ -613,25 +715,75 @@ namespace Solutio.EditorTools
 
         #endregion
 
+        #region Backdrop-friendly background
+
+        /// <summary>Удаляет из префаба слой прежнего фона (видеофон меню, фиолетовое «дыхание» — их заменила подложка).</summary>
+        private static int RemoveLegacyLayer(RectTransform rootRect, string layerName)
+        {
+            Transform layer = rootRect.Find(layerName);
+            if (layer == null)
+            {
+                return 0;
+            }
+
+            Object.DestroyImmediate(layer.gameObject);
+            return 1;
+        }
+
+        /// <summary>Делает слои фона полупрозрачными, чтобы сквозь них было видно подложку DraftBackdrop.</summary>
+        private static void ApplyBackdropFriendlyBackground(RectTransform rootRect)
+        {
+            SetLayerColor(rootRect, "Bg_Dim", WithAlpha(DraftPalette.MysticDeep, DimAlpha));
+            SetLayerColor(rootRect, "Bg_Vignette", WithAlpha(DraftPalette.MysticVignette, VignetteAlpha));
+            SetLayerColor(rootRect, "Bg_TopShade", WithAlpha(DraftPalette.MysticDeep, ShadeAlpha));
+            SetLayerColor(rootRect, "Bg_BottomShade", WithAlpha(DraftPalette.MysticDeep, ShadeAlpha));
+        }
+
+        private static void SetLayerColor(RectTransform rootRect, string layerName, Color color)
+        {
+            Transform layer = rootRect.Find(layerName);
+            Image image = layer != null ? layer.GetComponent<Image>() : null;
+            if (image == null)
+            {
+                Debug.LogError($"[DraftCanvasBuilder] Слой фона «{layerName}» не найден — цвет не изменён.");
+                return;
+            }
+
+            image.color = color;
+        }
+
+        #endregion
+
         #region Hero Grid
 
-        private static DraftHeroCard[] BuildRow(RectTransform grid, int rowIndex, string label, string roleKey, Color roleColor)
+        private static RectTransform BuildHeroGrid(RectTransform rootRect, out DraftHeroCard[] tankCards, out DraftHeroCard[] carryCards, out DraftHeroCard[] supportCards)
+        {
+            RectTransform gridRect = CreateRect(HeroGridName, rootRect);
+            float gridWidth = CardsPerRow * CardWidth + (CardsPerRow - 1) * CardSpacing;
+            float gridHeight = 3f * CardHeight + 2f * RowSpacing;
+            Place(gridRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, GridOffsetY), new Vector2(gridWidth, gridHeight));
+
+            tankCards = BuildRow(gridRect, 0, "Tank", DraftPalette.RoleTank);
+            carryCards = BuildRow(gridRect, 1, "Carry", DraftPalette.RoleCarry);
+            supportCards = BuildRow(gridRect, 2, "Support", DraftPalette.RoleSupport);
+            return gridRect;
+        }
+
+        private static DraftHeroCard[] BuildRow(RectTransform grid, int rowIndex, string roleKey, Color roleColor)
         {
             Vector2 topLeft = new Vector2(0f, 1f);
             float rowY = -rowIndex * (CardHeight + RowSpacing);
 
+            // Подписи ролей не выводятся: роль читается по цвету ореола и полосы карточки,
+            // а освободившаяся высота отдана карточкам (крупнее портрет и имя)
             RectTransform row = CreateRect($"Row_{roleKey}", grid);
             Place(row, topLeft, topLeft, new Vector2(0f, rowY), new Vector2(grid.sizeDelta.x, CardHeight));
-
-            TMP_Text rowLabel = CreateText("Txt_RowLabel", row, label, 20f, roleColor, TextAlignmentOptions.MidlineLeft, true);
-            Place(rowLabel.rectTransform, topLeft, topLeft, Vector2.zero, new Vector2(RowLabelWidth - 10f, CardHeight));
-            rowLabel.characterSpacing = 4f;
 
             DraftHeroCard[] cards = new DraftHeroCard[CardsPerRow];
             for (int i = 0; i < CardsPerRow; i++)
             {
                 RectTransform cardRect = CreateRect($"Card_{roleKey}_{i + 1}", row);
-                Place(cardRect, topLeft, topLeft, new Vector2(RowLabelWidth + i * (CardWidth + CardSpacing), 0f), new Vector2(CardWidth, CardHeight));
+                Place(cardRect, topLeft, topLeft, new Vector2(i * (CardWidth + CardSpacing), 0f), new Vector2(CardWidth, CardHeight));
                 cards[i] = BuildCard(cardRect, roleColor);
             }
 
@@ -646,13 +798,13 @@ namespace Solutio.EditorTools
             Stretch(content, 0f, 0f, 0f, 0f);
 
             RectTransform glowRect = CreateRect("Glow", content);
-            Stretch(glowRect, -40f, -40f, -40f, -40f);
+            Stretch(glowRect, -24f, -24f, -24f, -24f);
             Image glow = AddImage(glowRect, _glowSprite, WithAlpha(DraftPalette.SapphireGlow, 0f));
             glow.type = Image.Type.Sliced;
 
             RectTransform bodyRect = CreateRect("Body", content);
             Stretch(bodyRect, 0f, 0f, 0f, 0f);
-            Image body = AddImage(bodyRect, _panelSprite, DraftPalette.Panel);
+            Image body = AddImage(bodyRect, _panelSprite, DraftPalette.MysticPanel);
             body.type = Image.Type.Sliced;
             body.raycastTarget = true;
 
@@ -662,24 +814,24 @@ namespace Solutio.EditorTools
             clip.gameObject.AddComponent<RectMask2D>();
 
             RectTransform haloRect = CreateRect("Halo", clip);
-            Place(haloRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 10f), new Vector2(190f, 170f), new Vector2(0.5f, 1f));
+            Place(haloRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 8f), new Vector2(150f, 150f), new Vector2(0.5f, 1f));
             Image halo = AddImage(haloRect, _radialSprite, WithAlpha(roleColor, 0.35f));
 
             RectTransform portraitRect = CreateRect("Portrait", clip);
-            Stretch(portraitRect, 6f, 6f, 8f, 30f);
+            Stretch(portraitRect, 4f, 4f, 6f, 42f);
             Image portrait = AddImage(portraitRect, _silhouetteSprite, roleColor);
             portrait.preserveAspect = true;
 
             RectTransform plateRect = CreateRect("NamePlate", clip);
-            Place(plateRect, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 64f), new Vector2(0.5f, 0f));
-            AddImage(plateRect, _gradientSprite, WithAlpha(Color.black, 0.9f));
+            Place(plateRect, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 66f), new Vector2(0.5f, 0f));
+            AddImage(plateRect, _gradientSprite, WithAlpha(DraftPalette.MysticDeep, 0.94f));
 
             RectTransform shadeRect = CreateRect("Shade", clip);
             Stretch(shadeRect, 0f, 0f, 0f, 0f);
             Image shade = AddImage(shadeRect, null, WithAlpha(Color.black, 0f));
 
             RectTransform shineRect = CreateRect("Shine", clip);
-            Place(shineRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-CardWidth, 0f), new Vector2(46f, 260f));
+            Place(shineRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-CardWidth, 0f), new Vector2(34f, 220f));
             shineRect.localRotation = Quaternion.Euler(0f, 0f, -20f);
             Image shineImage = AddImage(shineRect, _shineSprite, WithAlpha(Color.white, 0f));
 
@@ -687,24 +839,27 @@ namespace Solutio.EditorTools
             Place(stripeRect, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -3f), new Vector2(-28f, 3f), new Vector2(0.5f, 1f));
             AddImage(stripeRect, _lineSprite, roleColor);
 
-            Image strike = CreateStrike(content, 200f, 5f);
+            Image strike = CreateStrike(content, 170f, 4f);
 
             RectTransform overlayRect = CreateRect("StateOverlay", content);
-            Place(overlayRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 38f), new Vector2(-24f, 24f), new Vector2(0.5f, 0f));
+            Place(overlayRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 46f), new Vector2(-16f, 20f), new Vector2(0.5f, 0f));
             CanvasGroup overlay = overlayRect.gameObject.AddComponent<CanvasGroup>();
             overlay.alpha = 0f;
             Image overlayBackground = AddImage(overlayRect, _panelSprite, WithAlpha(DraftPalette.Sapphire, 0.92f));
             overlayBackground.type = Image.Type.Sliced;
 
-            TMP_Text stateText = CreateText("Txt_State", overlayRect, "ВЫ", 14f, DraftPalette.TextBright, TextAlignmentOptions.Center, true);
+            TMP_Text stateText = CreateText("Txt_State", overlayRect, "ВЫ", 11f, DraftPalette.TextBright, TextAlignmentOptions.Center, true);
             Stretch(stateText.rectTransform, 0f, 0f, 0f, 0f);
-            stateText.characterSpacing = 8f;
+            stateText.characterSpacing = 4f;
 
-            TMP_Text nameText = CreateText("Txt_Name", content, "Hero", 14f, DraftPalette.TextBright, TextAlignmentOptions.Center, true);
-            Place(nameText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 6f), new Vector2(-12f, 26f), new Vector2(0.5f, 0f));
+            // Длинные имена («Хозяйка Медной горы») переносятся на вторую строку и при необходимости ужимаются
+            TMP_Text nameText = CreateText("Txt_Name", content, "Hero", 15f, DraftPalette.TextBright, TextAlignmentOptions.Bottom, true);
+            Place(nameText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 4f), new Vector2(-8f, 38f), new Vector2(0.5f, 0f));
+            nameText.textWrappingMode = TextWrappingModes.Normal;
+            nameText.lineSpacing = -12f;
             nameText.enableAutoSizing = true;
-            nameText.fontSizeMin = 9f;
-            nameText.fontSizeMax = 14f;
+            nameText.fontSizeMin = 11f;
+            nameText.fontSizeMax = 15f;
 
             RectTransform frameRect = CreateRect("Frame", content);
             Stretch(frameRect, 0f, 0f, 0f, 0f);
