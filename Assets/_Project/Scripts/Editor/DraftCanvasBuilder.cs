@@ -28,6 +28,10 @@ namespace Solutio.EditorTools
     public static class DraftCanvasBuilder
     {
         private const string SpriteFolder = "Assets/_Project/Sprites/UI/Draft";
+        private const string HeroFrameArtPath = "Assets/_Project/Sprites/UI/Frames/Frame_HeroCard.png";
+        private const string SlotFrameArtPath = "Assets/_Project/Sprites/UI/Frames/Frame_TeamSlot.png";
+        private const string ButtonNormalArtPath = "Assets/_Project/Sprites/UI/Frames/Btn_Normal.png";
+        private const string ButtonActiveArtPath = "Assets/_Project/Sprites/UI/Frames/Btn_Active.png";
         private const string PrefabFolder = "Assets/_Project/Prefabs/UI";
         private const string PrefabPath = PrefabFolder + "/DraftCanvas.prefab";
         private const string FontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
@@ -35,22 +39,57 @@ namespace Solutio.EditorTools
 
         private const string HeroGridName = "HeroGrid";
 
-        private const string LegacyVideoLayerName = "Bg_Video";
-        private const string LegacyMysticLayerName = "Bg_Mystic";
 
-        // Сетка под пул 17 / 17 / 17: ширина 17 × 100 + 16 × 8 = 1828 из 1920, высота 3 × 160 + 2 × 14 = 508.
+        // Сетка под пул 17 / 17 / 17: ширина 17 × 96 + 16 × 10 = 1792 из 1920, высота 3 × 171 + 2 × 14 = 541.
+        // Пропорции карточки взяты из нарисованной рамки, чтобы её не растягивать. Сетка стоит между
+        // панелями команд (низ банов ~742 px от низа экрана) и панелью выбора / кнопкой выхода (верх ~176 px).
         private const int CardsPerRow = 17;
-        private const float CardWidth = 100f;
-        private const float CardHeight = 160f;
-        private const float CardSpacing = 8f;
+        private const float CardWidth = 96f;
+        private const float CardHeight = 171f;
+        private const float CardSpacing = 10f;
+        // Между рядами 14 px: верхний и нижний гребни рамок соседних рядов (~7 px каждый) не сталкиваются
         private const float RowSpacing = 14f;
-        private const float GridOffsetY = -90f;
+        private const float GridOffsetY = -83f;
+
+        // Замеры арта Frame_HeroCard (в долях картинки 870 × 1524 до уменьшения): прямоугольник основной
+        // линии рамки без шипов и поля вокруг него (шипы, гребни, свечение)
+        private const float FrameArtAspect = 870f / 1524f;
+        private const float FrameArtLineWidthShare = 745f / 870f;
+        private const float FrameArtMarginLeftShare = 63f / 870f;
+        private const float FrameArtMarginRightShare = 62f / 870f;
+        private const float FrameArtMarginTopShare = 82f / 1524f;
+        private const float FrameArtMarginBottomShare = 77f / 1524f;
+        // Основная линия рамки отступает от края карточки на 3 px — шипы выходят за карточку лишь на ~4 px
+        private const float FrameLineInset = 3f;
+        // Окно рамки — ~8 px от краёв карточки: портрет и подпись живут внутри
+        private const float FrameWindowInset = 8f;
+
+        // Замеры арта Frame_TeamSlot (картинка 973 × 1272, линия рамки 887 × 1137, окно отстоит от линии на 56 / 48)
+        private const float SlotArtAspect = 973f / 1272f;
+        private const float SlotArtLineWidthShare = 887f / 973f;
+        private const float SlotArtMarginLeftShare = 43f / 973f;
+        private const float SlotArtMarginRightShare = 43f / 973f;
+        private const float SlotArtMarginTopShare = 67f / 1272f;
+        private const float SlotArtMarginBottomShare = 68f / 1272f;
+        private const float SlotArtWindowShareX = 56f / 887f;
+        private const float SlotArtWindowShareY = 48f / 1137f;
+
+        // Кнопки Btn_Normal / Btn_Active (1012 × 210): каменное поле для надписи — по замерам плашки
+        private const float ButtonArtAspect = 1012f / 210f;
+        private const float ConfirmButtonHeight = 84f;
+        private const float LeaveButtonHeight = 70f;
+        private static readonly Vector2 ButtonLabelAnchorMin = new Vector2(0.14f, 0.25f);
+        private static readonly Vector2 ButtonLabelAnchorMax = new Vector2(0.86f, 0.64f);
 
         private const float TeamPanelWidth = 740f;
-        private const float PickSlotWidth = 128f;
+        // Слоты — пропорции рамки Frame_TeamSlot (линия рамки 887 × 1137): 118 × 150 и 46 × 58
+        private const float PickSlotWidth = 118f;
         private const float PickSlotHeight = 150f;
+        private const float PickSlotFrameInset = 3f;
         private const float PickSlotStep = 143f;
-        private const float BanSlotSize = 56f;
+        private const float BanSlotWidth = 46f;
+        private const float BanSlotHeight = 58f;
+        private const float BanSlotFrameInset = 2f;
 
         // Слои поверх подложки DraftBackdrop: достаточно тёмные для читаемости, но пропускают свет святилища
         private const float DimAlpha = 0.24f;
@@ -62,6 +101,10 @@ namespace Solutio.EditorTools
         private static Sprite _glowSprite;
         private static Sprite _panelSprite;
         private static Sprite _outlineSprite;
+        private static Sprite _heroFrameSprite;
+        private static Sprite _slotFrameSprite;
+        private static Sprite _buttonNormalSprite;
+        private static Sprite _buttonActiveSprite;
         private static Sprite _silhouetteSprite;
         private static Sprite _radialSprite;
         private static Sprite _gradientSprite;
@@ -121,8 +164,13 @@ namespace Solutio.EditorTools
                       $"SessionConfigurator: {(configurator != null ? "найден" : "НЕ найден")}, MainMenuController: {(mainMenu != null ? "найден" : "НЕ найден")}.");
         }
 
-        [MenuItem("Solutio/Перестроить сетку и фон драфта")]
-        public static void RebuildHeroGrid()
+        /// <summary>
+        /// Перестраивает содержимое префаба DraftCanvas, не трогая корень: компоненты Canvas, DraftViewController
+        /// и его настройки (портреты, тайминги), экземпляр в сцене и его ссылки (DraftController, EquipmentController,
+        /// SessionConfigurator, MainMenuController, DraftBackdrop) остаются прежними.
+        /// </summary>
+        [MenuItem("Solutio/Перестроить драфт (связи сохраняются)")]
+        public static void RebuildContent()
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null)
             {
@@ -155,36 +203,21 @@ namespace Solutio.EditorTools
             try
             {
                 DraftViewController view = contents.GetComponent<DraftViewController>();
-                if (view == null)
+                CanvasGroup rootGroup = contents.GetComponent<CanvasGroup>();
+                if (view == null || rootGroup == null)
                 {
-                    Debug.LogError($"[DraftCanvasBuilder] В корне {PrefabPath} нет DraftViewController — сетка не перестроена.");
+                    Debug.LogError($"[DraftCanvasBuilder] В корне {PrefabPath} нет DraftViewController или CanvasGroup — драфт не перестроен.");
                     return;
                 }
 
                 RectTransform rootRect = (RectTransform)contents.transform;
-                Transform oldGrid = rootRect.Find(HeroGridName);
-                int siblingIndex = oldGrid != null ? oldGrid.GetSiblingIndex() : -1;
-                int oldCardCount = oldGrid != null ? oldGrid.GetComponentsInChildren<DraftHeroCard>(true).Length : 0;
-                if (oldGrid != null)
+                int oldChildCount = rootRect.childCount;
+                for (int i = rootRect.childCount - 1; i >= 0; i--)
                 {
-                    Object.DestroyImmediate(oldGrid.gameObject);
+                    Object.DestroyImmediate(rootRect.GetChild(i).gameObject);
                 }
 
-                RectTransform gridRect = BuildHeroGrid(rootRect, out DraftHeroCard[] tankCards, out DraftHeroCard[] carryCards, out DraftHeroCard[] supportCards);
-                if (siblingIndex >= 0)
-                {
-                    // Порядок отрисовки сохраняется: сетка остаётся под панелью выбора и кнопкой выхода
-                    gridRect.SetSiblingIndex(siblingIndex);
-                }
-
-                int removedLayers = RemoveLegacyLayer(rootRect, LegacyVideoLayerName) + RemoveLegacyLayer(rootRect, LegacyMysticLayerName);
-                ApplyBackdropFriendlyBackground(rootRect);
-
-                SerializedObject so = new SerializedObject(view);
-                SetArray(so, "tankCards", tankCards);
-                SetArray(so, "carryCards", carryCards);
-                SetArray(so, "supportCards", supportCards);
-                so.ApplyModifiedPropertiesWithoutUndo();
+                BuildContent(rootRect, view, rootGroup);
 
                 PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath, out bool saved);
                 if (!saved)
@@ -193,8 +226,9 @@ namespace Solutio.EditorTools
                     return;
                 }
 
-                Debug.Log($"<color=#307082>[DraftCanvasBuilder]</color> Сетка героев перестроена: было карточек {oldCardCount}, стало {tankCards.Length + carryCards.Length + supportCards.Length} " +
-                          $"({CardsPerRow} × 3, карточка {CardWidth:0}×{CardHeight:0}), фон прозрачен для подложки (убрано старых слоёв: {removedLayers}). Экземпляр в сцене и его ссылки сохранены.");
+                Debug.Log($"<color=#307082>[DraftCanvasBuilder]</color> Драфт перестроен: заменено блоков {oldChildCount} → {rootRect.childCount}; " +
+                          $"сетка {CardsPerRow} × 3, карточка {CardWidth:0}×{CardHeight:0}, слот пика {PickSlotWidth:0}×{PickSlotHeight:0}, " +
+                          $"слот бана {BanSlotWidth:0}×{BanSlotHeight:0}, кнопки из рамок Btn_Normal / Btn_Active. Экземпляр в сцене и его ссылки сохранены.");
             }
             finally
             {
@@ -253,9 +287,54 @@ namespace Solutio.EditorTools
             _lineFadeRightSprite = CreateSprite("Draft_LineFadeRight.png", 256, 8, 0, LineFadeRightPixel);
             _vignetteSprite = CreateSprite("Draft_Vignette.png", 256, 256, 0, VignettePixel);
 
+            _heroFrameSprite = LoadArtSprite(HeroFrameArtPath);
+            _slotFrameSprite = LoadArtSprite(SlotFrameArtPath);
+            _buttonNormalSprite = LoadArtSprite(ButtonNormalArtPath);
+            _buttonActiveSprite = LoadArtSprite(ButtonActiveArtPath);
+            if (_heroFrameSprite == null || _slotFrameSprite == null || _buttonNormalSprite == null || _buttonActiveSprite == null)
+            {
+                EditorUtility.DisplayDialog(
+                    "Не найден арт рамок",
+                    $"Положите в Assets/_Project/Sprites/UI/Frames/ файлы Frame_HeroCard.png, Frame_TeamSlot.png, Btn_Normal.png и Btn_Active.png.",
+                    "OK");
+                return false;
+            }
+
             return _glowSprite != null && _panelSprite != null && _outlineSprite != null && _silhouetteSprite != null
                    && _radialSprite != null && _gradientSprite != null && _shineSprite != null
                    && _lineSprite != null && _lineFadeRightSprite != null && _vignetteSprite != null;
+        }
+
+        /// <summary>
+        /// Нарисованный спрайт: прозрачность из PNG, мип-карты включены — рамка 313 × 549 выводится примерно в 105 × 184,
+        /// без мип-карт уменьшение в 3 раза даёт «зернистые» тонкие линии.
+        /// </summary>
+        private static Sprite LoadArtSprite(string assetPath)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null)
+            {
+                return null;
+            }
+
+            bool needsReimport = importer.textureType != TextureImporterType.Sprite
+                                 || importer.spriteImportMode != SpriteImportMode.Single
+                                 || !importer.mipmapEnabled
+                                 || !importer.alphaIsTransparency;
+            if (needsReimport)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = true;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.maxTextureSize = 1024;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
         }
 
         private delegate float PixelAlpha(float x, float y, int width, int height);
@@ -423,6 +502,16 @@ namespace Solutio.EditorTools
             view = root.AddComponent<DraftViewController>();
             RectTransform rootRect = (RectTransform)root.transform;
 
+            BuildContent(rootRect, view, rootGroup);
+            return root;
+        }
+
+        /// <summary>
+        /// Всё содержимое канваса (фон, панели команд, заголовок, сетка, панель выбора, кнопка выхода)
+        /// и ссылки DraftViewController на него. Общая часть полной сборки и перестройки префаба.
+        /// </summary>
+        private static void BuildContent(RectTransform rootRect, DraftViewController view, CanvasGroup rootGroup)
+        {
             // Фон рисует камера (подложка DraftBackdrop); здесь только затемнение, перехватывающее клики по меню
             RectTransform dimRect = CreateRect("Bg_Dim", rootRect);
             Stretch(dimRect, 0f, 0f, 0f, 0f);
@@ -475,8 +564,6 @@ namespace Solutio.EditorTools
             SetRef(so, "leaveButton", leaveButton);
             SetRef(so, "placeholderPortrait", _silhouetteSprite);
             so.ApplyModifiedPropertiesWithoutUndo();
-
-            return root;
         }
 
         private static void BuildHeader(RectTransform parent, out TMP_Text phaseText, out TMP_Text turnText, out Image turnGlow, out TMP_Text stepText, out TMP_Text matchInfoText)
@@ -558,42 +645,70 @@ namespace Solutio.EditorTools
             timer = BuildTimer(panel, side, corner, sign);
 
             TMP_Text banLabel = CreateText("Txt_Bans", panel, "БАНЫ", 16f, DraftPalette.Muted, alignment, true);
-            Place(banLabel.rectTransform, corner, corner, new Vector2(0f, -258f), new Vector2(80f, BanSlotSize));
+            Place(banLabel.rectTransform, corner, corner, new Vector2(0f, -258f), new Vector2(80f, BanSlotHeight));
             banLabel.characterSpacing = 4f;
 
             RectTransform banRow = CreateRect("BanSlots", panel);
-            Place(banRow, corner, corner, new Vector2(90f * sign, -258f), new Vector2(DraftSequence.BansPerSide * BanSlotStep, BanSlotSize));
+            Place(banRow, corner, corner, new Vector2(90f * sign, -258f), new Vector2(DraftSequence.BansPerSide * BanSlotStep, BanSlotHeight));
 
             bans = new DraftSlotView[DraftSequence.BansPerSide];
             for (int i = 0; i < bans.Length; i++)
             {
                 RectTransform slotRect = CreateRect($"BanSlot_{i + 1}", banRow);
-                Place(slotRect, corner, corner, new Vector2(i * BanSlotStep * sign, 0f), new Vector2(BanSlotSize, BanSlotSize));
+                Place(slotRect, corner, corner, new Vector2(i * BanSlotStep * sign, 0f), new Vector2(BanSlotWidth, BanSlotHeight));
                 bans[i] = BuildSlot(slotRect, DraftActionType.Ban, side);
             }
+        }
+
+        /// <summary>
+        /// Нарисованная рамка слота (Frame_TeamSlot): основная линия совпадает с прямоугольником слота
+        /// с отступом inset, шипы выходят наружу; пропорции арта сохраняются.
+        /// </summary>
+        private static Image CreateSlotFrame(RectTransform parent, float width, float height, float inset, Color color)
+        {
+            RectTransform frameRect = CreateRect("Frame", parent);
+            float frameWidth = (width - 2f * inset) / SlotArtLineWidthShare;
+            float frameHeight = frameWidth / SlotArtAspect;
+            Stretch(
+                frameRect,
+                inset - SlotArtMarginLeftShare * frameWidth,
+                inset - SlotArtMarginRightShare * frameWidth,
+                inset - SlotArtMarginTopShare * frameHeight,
+                inset - SlotArtMarginBottomShare * frameHeight);
+            Image frame = AddImage(frameRect, _slotFrameSprite, color);
+            frame.type = Image.Type.Simple;
+            frame.raycastTarget = false;
+            return frame;
         }
 
         private static DraftSlotView BuildSlot(RectTransform root, DraftActionType slotType, DraftSide side)
         {
             bool isBan = slotType == DraftActionType.Ban;
+            float width = isBan ? BanSlotWidth : PickSlotWidth;
+            float height = isBan ? BanSlotHeight : PickSlotHeight;
+            float inset = isBan ? BanSlotFrameInset : PickSlotFrameInset;
+            float windowX = inset + SlotArtWindowShareX * (width - 2f * inset);
+            float windowY = inset + SlotArtWindowShareY * (height - 2f * inset);
+            const float namePlateHeight = 26f;
 
             RectTransform content = CreateRect("Content", root);
             Stretch(content, 0f, 0f, 0f, 0f);
 
             RectTransform glowRect = CreateRect("Glow", content);
-            float slotGlow = isBan ? -26f : -38f;
+            float slotGlow = isBan ? -18f : -26f;
             Stretch(glowRect, slotGlow, slotGlow, slotGlow, slotGlow);
             Image glow = AddImage(glowRect, _glowSprite, WithAlpha(DraftPalette.GetSideGlowColor(side), 0f));
             glow.type = Image.Type.Sliced;
 
+            // Фон — под линией рамки, края скрыты ею
             RectTransform bodyRect = CreateRect("Body", content);
-            Stretch(bodyRect, 0f, 0f, 0f, 0f);
-            Image body = AddImage(bodyRect, _panelSprite, DraftPalette.PanelLight);
+            Stretch(bodyRect, inset + 2f, inset + 2f, inset + 2f, inset + 2f);
+            Image body = AddImage(bodyRect, _panelSprite, DraftPalette.MysticPanel);
             body.type = Image.Type.Sliced;
             body.raycastTarget = false;
 
             RectTransform portraitGroupRect = CreateRect("PortraitGroup", content);
-            Stretch(portraitGroupRect, 4f, 4f, 4f, isBan ? 4f : 30f);
+            Stretch(portraitGroupRect, windowX, windowX, windowY, isBan ? windowY : windowY + namePlateHeight);
             CanvasGroup portraitGroup = portraitGroupRect.gameObject.AddComponent<CanvasGroup>();
             portraitGroup.alpha = 0f;
 
@@ -609,29 +724,33 @@ namespace Solutio.EditorTools
             if (!isBan)
             {
                 RectTransform plateRect = CreateRect("NamePlate", content);
-                Place(plateRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 2f), new Vector2(-4f, 40f), new Vector2(0.5f, 0f));
-                AddImage(plateRect, _gradientSprite, WithAlpha(Color.black, 0.85f));
+                Place(plateRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, windowY), new Vector2(-2f * windowX, namePlateHeight + 12f), new Vector2(0.5f, 0f));
+                AddImage(plateRect, _gradientSprite, WithAlpha(DraftPalette.MysticDeep, 0.9f));
             }
 
             TMP_Text placeholder = CreateText("Txt_Placeholder", content, isBan ? "БАН" : "1", isBan ? 12f : 40f, DraftPalette.Muted, TextAlignmentOptions.Center, true);
-            Stretch(placeholder.rectTransform, 0f, 0f, 0f, isBan ? 0f : 30f);
+            Stretch(placeholder.rectTransform, windowX, windowX, windowY, isBan ? windowY : windowY + namePlateHeight);
 
             TMP_Text nameText = null;
             if (!isBan)
             {
                 nameText = CreateText("Txt_Name", content, string.Empty, 14f, DraftPalette.TextBright, TextAlignmentOptions.Center, false);
-                Place(nameText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 2f), new Vector2(-8f, 26f), new Vector2(0.5f, 0f));
+                Place(nameText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, windowY), new Vector2(-(2f * windowX + 4f), namePlateHeight), new Vector2(0.5f, 0f));
                 nameText.enableAutoSizing = true;
                 nameText.fontSizeMin = 10f;
                 nameText.fontSizeMax = 14f;
             }
 
-            Image strike = CreateStrike(content, isBan ? 70f : 170f, isBan ? 4f : 6f);
+            // Перечёркивание бана — из угла в угол окна рамки
+            float windowWidth = width - 2f * windowX;
+            float windowHeight = height - 2f * windowY;
+            Image strike = CreateStrike(
+                content,
+                Mathf.Sqrt(windowWidth * windowWidth + windowHeight * windowHeight),
+                isBan ? 3f : 5f,
+                Mathf.Atan2(windowHeight, windowWidth) * Mathf.Rad2Deg);
 
-            RectTransform frameRect = CreateRect("Frame", content);
-            Stretch(frameRect, 0f, 0f, 0f, 0f);
-            Image frame = AddImage(frameRect, _outlineSprite, DraftPalette.FrameIdle);
-            frame.type = Image.Type.Sliced;
+            Image frame = CreateSlotFrame(content, width, height, inset, DraftPalette.FrameArtDim);
 
             DraftSlotView slot = root.gameObject.AddComponent<DraftSlotView>();
             SerializedObject so = new SerializedObject(slot);
@@ -715,45 +834,6 @@ namespace Solutio.EditorTools
 
         #endregion
 
-        #region Backdrop-friendly background
-
-        /// <summary>Удаляет из префаба слой прежнего фона (видеофон меню, фиолетовое «дыхание» — их заменила подложка).</summary>
-        private static int RemoveLegacyLayer(RectTransform rootRect, string layerName)
-        {
-            Transform layer = rootRect.Find(layerName);
-            if (layer == null)
-            {
-                return 0;
-            }
-
-            Object.DestroyImmediate(layer.gameObject);
-            return 1;
-        }
-
-        /// <summary>Делает слои фона полупрозрачными, чтобы сквозь них было видно подложку DraftBackdrop.</summary>
-        private static void ApplyBackdropFriendlyBackground(RectTransform rootRect)
-        {
-            SetLayerColor(rootRect, "Bg_Dim", WithAlpha(DraftPalette.MysticDeep, DimAlpha));
-            SetLayerColor(rootRect, "Bg_Vignette", WithAlpha(DraftPalette.MysticVignette, VignetteAlpha));
-            SetLayerColor(rootRect, "Bg_TopShade", WithAlpha(DraftPalette.MysticDeep, ShadeAlpha));
-            SetLayerColor(rootRect, "Bg_BottomShade", WithAlpha(DraftPalette.MysticDeep, ShadeAlpha));
-        }
-
-        private static void SetLayerColor(RectTransform rootRect, string layerName, Color color)
-        {
-            Transform layer = rootRect.Find(layerName);
-            Image image = layer != null ? layer.GetComponent<Image>() : null;
-            if (image == null)
-            {
-                Debug.LogError($"[DraftCanvasBuilder] Слой фона «{layerName}» не найден — цвет не изменён.");
-                return;
-            }
-
-            image.color = color;
-        }
-
-        #endregion
-
         #region Hero Grid
 
         private static RectTransform BuildHeroGrid(RectTransform rootRect, out DraftHeroCard[] tankCards, out DraftHeroCard[] carryCards, out DraftHeroCard[] supportCards)
@@ -797,20 +877,22 @@ namespace Solutio.EditorTools
             RectTransform content = CreateRect("Content", root);
             Stretch(content, 0f, 0f, 0f, 0f);
 
+            // Мягкий ореол вокруг рамки: фиолетовый у доступного героя, цвет хода при наведении
             RectTransform glowRect = CreateRect("Glow", content);
-            Stretch(glowRect, -24f, -24f, -24f, -24f);
-            Image glow = AddImage(glowRect, _glowSprite, WithAlpha(DraftPalette.SapphireGlow, 0f));
+            Stretch(glowRect, -14f, -14f, -14f, -14f);
+            Image glow = AddImage(glowRect, _glowSprite, WithAlpha(DraftPalette.FrameArtGlow, 0f));
             glow.type = Image.Type.Sliced;
 
+            // Фон — под линией рамки, его края скрыты рамкой
             RectTransform bodyRect = CreateRect("Body", content);
-            Stretch(bodyRect, 0f, 0f, 0f, 0f);
+            Stretch(bodyRect, FrameLineInset + 2f, FrameLineInset + 2f, FrameLineInset + 2f, FrameLineInset + 2f);
             Image body = AddImage(bodyRect, _panelSprite, DraftPalette.MysticPanel);
             body.type = Image.Type.Sliced;
             body.raycastTarget = true;
 
-            // Всё, что внутри карточки, обрезается по её границам (RectMask2D — без стенсил-буфера)
+            // Всё, что внутри карточки, обрезается по окну рамки (RectMask2D — без стенсил-буфера)
             RectTransform clip = CreateRect("Clip", content);
-            Stretch(clip, 2f, 2f, 2f, 2f);
+            Stretch(clip, FrameWindowInset, FrameWindowInset, FrameWindowInset, FrameWindowInset);
             clip.gameObject.AddComponent<RectMask2D>();
 
             RectTransform haloRect = CreateRect("Halo", clip);
@@ -818,12 +900,12 @@ namespace Solutio.EditorTools
             Image halo = AddImage(haloRect, _radialSprite, WithAlpha(roleColor, 0.35f));
 
             RectTransform portraitRect = CreateRect("Portrait", clip);
-            Stretch(portraitRect, 4f, 4f, 6f, 42f);
+            Stretch(portraitRect, 0f, 0f, 2f, 36f);
             Image portrait = AddImage(portraitRect, _silhouetteSprite, roleColor);
             portrait.preserveAspect = true;
 
             RectTransform plateRect = CreateRect("NamePlate", clip);
-            Place(plateRect, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 66f), new Vector2(0.5f, 0f));
+            Place(plateRect, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 60f), new Vector2(0.5f, 0f));
             AddImage(plateRect, _gradientSprite, WithAlpha(DraftPalette.MysticDeep, 0.94f));
 
             RectTransform shadeRect = CreateRect("Shade", clip);
@@ -836,13 +918,18 @@ namespace Solutio.EditorTools
             Image shineImage = AddImage(shineRect, _shineSprite, WithAlpha(Color.white, 0f));
 
             RectTransform stripeRect = CreateRect("RoleStripe", content);
-            Place(stripeRect, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -3f), new Vector2(-28f, 3f), new Vector2(0.5f, 1f));
+            Place(stripeRect, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -(FrameWindowInset + 2f)), new Vector2(-40f, 3f), new Vector2(0.5f, 1f));
             AddImage(stripeRect, _lineSprite, roleColor);
 
-            Image strike = CreateStrike(content, 170f, 4f);
+            // Перечёркивание бана — по диагонали окна рамки и внутри маски Clip, чтобы не вылезало за карточку
+            float windowWidth = CardWidth - 2f * FrameWindowInset;
+            float windowHeight = CardHeight - 2f * FrameWindowInset;
+            float strikeAngle = Mathf.Atan2(windowHeight, windowWidth) * Mathf.Rad2Deg;
+            float strikeLength = Mathf.Sqrt(windowWidth * windowWidth + windowHeight * windowHeight);
+            Image strike = CreateStrike(clip, strikeLength, 4f, strikeAngle);
 
             RectTransform overlayRect = CreateRect("StateOverlay", content);
-            Place(overlayRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 46f), new Vector2(-16f, 20f), new Vector2(0.5f, 0f));
+            Place(overlayRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 50f), new Vector2(-(FrameWindowInset * 2f + 6f), 20f), new Vector2(0.5f, 0f));
             CanvasGroup overlay = overlayRect.gameObject.AddComponent<CanvasGroup>();
             overlay.alpha = 0f;
             Image overlayBackground = AddImage(overlayRect, _panelSprite, WithAlpha(DraftPalette.Sapphire, 0.92f));
@@ -854,17 +941,26 @@ namespace Solutio.EditorTools
 
             // Длинные имена («Хозяйка Медной горы») переносятся на вторую строку и при необходимости ужимаются
             TMP_Text nameText = CreateText("Txt_Name", content, "Hero", 15f, DraftPalette.TextBright, TextAlignmentOptions.Bottom, true);
-            Place(nameText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 4f), new Vector2(-8f, 38f), new Vector2(0.5f, 0f));
+            Place(nameText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, FrameWindowInset + 1f), new Vector2(-(FrameWindowInset * 2f + 2f), 38f), new Vector2(0.5f, 0f));
             nameText.textWrappingMode = TextWrappingModes.Normal;
             nameText.lineSpacing = -12f;
             nameText.enableAutoSizing = true;
             nameText.fontSizeMin = 11f;
             nameText.fontSizeMax = 15f;
 
+            // Нарисованная рамка: основная линия совпадает с карточкой (отступ FrameLineInset),
+            // шипы и гребни выходят наружу; пропорции арта сохраняются
             RectTransform frameRect = CreateRect("Frame", content);
-            Stretch(frameRect, 0f, 0f, 0f, 0f);
-            Image frame = AddImage(frameRect, _outlineSprite, DraftPalette.FrameIdle);
-            frame.type = Image.Type.Sliced;
+            float frameWidth = (CardWidth - 2f * FrameLineInset) / FrameArtLineWidthShare;
+            float frameHeight = frameWidth / FrameArtAspect;
+            Stretch(
+                frameRect,
+                FrameLineInset - FrameArtMarginLeftShare * frameWidth,
+                FrameLineInset - FrameArtMarginRightShare * frameWidth,
+                FrameLineInset - FrameArtMarginTopShare * frameHeight,
+                FrameLineInset - FrameArtMarginBottomShare * frameHeight);
+            Image frame = AddImage(frameRect, _heroFrameSprite, DraftPalette.FrameArtIdle);
+            frame.type = Image.Type.Simple;
 
             DraftHeroCard card = root.gameObject.AddComponent<DraftHeroCard>();
             SerializedObject so = new SerializedObject(card);
@@ -908,52 +1004,62 @@ namespace Solutio.EditorTools
             border.type = Image.Type.Sliced;
             border.raycastTarget = false;
 
+            // Портрет выбранного героя — в той же рамке, что и слоты команд (100 × 126 — пропорции рамки)
+            const float holderWidth = 100f;
+            const float holderHeight = 126f;
+            const float holderInset = 3f;
+            float holderWindowX = holderInset + SlotArtWindowShareX * (holderWidth - 2f * holderInset);
+            float holderWindowY = holderInset + SlotArtWindowShareY * (holderHeight - 2f * holderInset);
+
             Vector2 leftCenter = new Vector2(0f, 0.5f);
             RectTransform holder = CreateRect("PortraitHolder", root);
-            Place(holder, leftCenter, leftCenter, new Vector2(20f, 0f), new Vector2(104f, 126f), leftCenter);
+            Place(holder, leftCenter, leftCenter, new Vector2(22f, 0f), new Vector2(holderWidth, holderHeight), leftCenter);
 
             RectTransform selHaloRect = CreateRect("Halo", holder);
             Stretch(selHaloRect, -20f, -20f, -20f, -20f);
             Image selHalo = AddImage(selHaloRect, _radialSprite, WithAlpha(DraftPalette.RoleTank, 0.55f));
 
             RectTransform portraitRect = CreateRect("Portrait", holder);
-            Stretch(portraitRect, 6f, 6f, 6f, 6f);
+            Stretch(portraitRect, holderWindowX, holderWindowX, holderWindowY, holderWindowY);
             Image portrait = AddImage(portraitRect, _silhouetteSprite, Color.white);
             portrait.preserveAspect = true;
 
-            RectTransform portraitFrameRect = CreateRect("PortraitFrame", holder);
-            Stretch(portraitFrameRect, 0f, 0f, 0f, 0f);
-            Image portraitFrame = AddImage(portraitFrameRect, _outlineSprite, DraftPalette.SapphireGlow);
-            portraitFrame.type = Image.Type.Sliced;
+            Image portraitFrame = CreateSlotFrame(holder, holderWidth, holderHeight, holderInset, DraftPalette.FrameArtIdle);
+            portraitFrame.gameObject.name = "PortraitFrame";
 
             Vector2 topLeft = new Vector2(0f, 1f);
             TMP_Text nameText = CreateText("Txt_SelName", root, "Hero", 30f, DraftPalette.TextBright, TextAlignmentOptions.MidlineLeft, true);
-            Place(nameText.rectTransform, topLeft, topLeft, new Vector2(146f, -16f), new Vector2(520f, 40f));
+            Place(nameText.rectTransform, topLeft, topLeft, new Vector2(146f, -16f), new Vector2(400f, 40f));
 
             TMP_Text roleText = CreateText("Txt_SelRole", root, "Танк", 20f, DraftPalette.RoleTank, TextAlignmentOptions.MidlineLeft, true);
-            Place(roleText.rectTransform, topLeft, topLeft, new Vector2(146f, -58f), new Vector2(520f, 30f));
+            Place(roleText.rectTransform, topLeft, topLeft, new Vector2(146f, -58f), new Vector2(400f, 30f));
 
             TMP_Text statsText = CreateText("Txt_SelStats", root, "Атака 0   ·   Броня 0   ·   Здоровье 0", 20f, DraftPalette.TextLight, TextAlignmentOptions.MidlineLeft, false);
-            Place(statsText.rectTransform, topLeft, topLeft, new Vector2(146f, -96f), new Vector2(560f, 30f));
+            Place(statsText.rectTransform, topLeft, topLeft, new Vector2(146f, -96f), new Vector2(400f, 30f));
+            statsText.enableAutoSizing = true;
+            statsText.fontSizeMin = 16f;
+            statsText.fontSizeMax = 20f;
 
             Vector2 rightCenter = new Vector2(1f, 0.5f);
+            float confirmWidth = ConfirmButtonHeight * ButtonArtAspect;
             RectTransform confirmGlowRect = CreateRect("ConfirmGlow", root);
-            Place(confirmGlowRect, rightCenter, rightCenter, new Vector2(4f, 0f), new Vector2(316f, 132f), rightCenter);
+            Place(confirmGlowRect, rightCenter, rightCenter, new Vector2(2f, 0f), new Vector2(confirmWidth + 20f, ConfirmButtonHeight - 4f), rightCenter);
             Image confirmGlow = AddImage(confirmGlowRect, _glowSprite, WithAlpha(DraftPalette.SapphireGlow, 0.25f));
             confirmGlow.type = Image.Type.Sliced;
 
-            RectTransform buttonRect = CreateRect("Btn_Confirm", root);
-            Place(buttonRect, rightCenter, rightCenter, new Vector2(-24f, 0f), new Vector2(260f, 76f), rightCenter);
-            Image buttonImage = AddImage(buttonRect, _panelSprite, DraftPalette.Sapphire);
-            buttonImage.type = Image.Type.Sliced;
-            buttonImage.raycastTarget = true;
-            Button button = buttonRect.gameObject.AddComponent<Button>();
-            button.targetGraphic = buttonImage;
-            button.colors = CreateButtonColors();
-
-            TMP_Text confirmLabel = CreateText("Txt_Confirm", buttonRect, "ВЫБРАТЬ", 28f, DraftPalette.TextBright, TextAlignmentOptions.Center, true);
-            Stretch(confirmLabel.rectTransform, 0f, 0f, 0f, 0f);
-            confirmLabel.characterSpacing = 4f;
+            Button button = CreateArtButton(
+                root,
+                "Btn_Confirm",
+                rightCenter,
+                new Vector2(-16f, 0f),
+                ConfirmButtonHeight,
+                "Txt_Confirm",
+                "ВЫБРАТЬ",
+                26f,
+                DraftPalette.TextBright,
+                out Image buttonImage,
+                out Image buttonHover,
+                out TMP_Text confirmLabel);
 
             DraftSelectionPanel panel = root.gameObject.AddComponent<DraftSelectionPanel>();
             SerializedObject so = new SerializedObject(panel);
@@ -966,6 +1072,7 @@ namespace Solutio.EditorTools
             SetRef(so, "statsText", statsText);
             SetRef(so, "confirmButton", button);
             SetRef(so, "confirmButtonImage", buttonImage);
+            SetRef(so, "confirmButtonHover", buttonHover);
             SetRef(so, "confirmLabel", confirmLabel);
             SetRef(so, "confirmGlow", confirmGlow);
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -975,40 +1082,86 @@ namespace Solutio.EditorTools
 
         private static Button BuildLeaveButton(RectTransform parent)
         {
-            Vector2 bottomLeft = Vector2.zero;
-            RectTransform buttonRect = CreateRect("Btn_Leave", parent);
-            Place(buttonRect, bottomLeft, bottomLeft, new Vector2(40f, 120f), new Vector2(250f, 56f), bottomLeft);
+            return CreateArtButton(
+                parent,
+                "Btn_Leave",
+                Vector2.zero,
+                new Vector2(40f, 112f),
+                LeaveButtonHeight,
+                "Txt_Leave",
+                "ПОКИНУТЬ ДРАФТ",
+                17f,
+                DraftPalette.TextLight,
+                out _,
+                out _,
+                out _);
+        }
 
-            Image image = AddImage(buttonRect, _panelSprite, DraftPalette.PanelLight);
-            image.type = Image.Type.Sliced;
-            image.raycastTarget = true;
+        /// <summary>
+        /// Кнопка из нарисованных рамок: в покое Btn_Normal, при наведении поверх плавно проявляется светящаяся
+        /// Btn_Active (стандартный переход Button ColorTint по альфе слоя Hover, без своего скрипта).
+        /// Надпись — в каменном поле плашки. Пропорции арта сохраняются: ширина = высота × ButtonArtAspect.
+        /// </summary>
+        private static Button CreateArtButton(
+            RectTransform parent,
+            string objectName,
+            Vector2 anchorAndPivot,
+            Vector2 position,
+            float height,
+            string labelName,
+            string labelText,
+            float fontSize,
+            Color labelColor,
+            out Image baseImage,
+            out Image hoverImage,
+            out TMP_Text label)
+        {
+            RectTransform buttonRect = CreateRect(objectName, parent);
+            Place(buttonRect, anchorAndPivot, anchorAndPivot, position, new Vector2(height * ButtonArtAspect, height), anchorAndPivot);
 
-            RectTransform frameRect = CreateRect("Frame", buttonRect);
-            Stretch(frameRect, 0f, 0f, 0f, 0f);
-            Image frame = AddImage(frameRect, _outlineSprite, DraftPalette.FrameIdle);
-            frame.type = Image.Type.Sliced;
-            frame.raycastTarget = false;
+            baseImage = AddImage(buttonRect, _buttonNormalSprite, DraftPalette.FrameArtIdle);
+            baseImage.type = Image.Type.Simple;
+            baseImage.raycastTarget = true;
+
+            RectTransform hoverRect = CreateRect("Hover", buttonRect);
+            Stretch(hoverRect, 0f, 0f, 0f, 0f);
+            hoverImage = AddImage(hoverRect, _buttonActiveSprite, DraftPalette.FrameArtIdle);
+            hoverImage.type = Image.Type.Simple;
+            hoverImage.raycastTarget = false;
 
             Button button = buttonRect.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            button.colors = CreateButtonColors();
+            button.targetGraphic = hoverImage;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = CreateArtButtonColors();
 
-            TMP_Text label = CreateText("Txt_Leave", buttonRect, "ПОКИНУТЬ ДРАФТ", 18f, DraftPalette.TextLight, TextAlignmentOptions.Center, true);
-            Stretch(label.rectTransform, 0f, 0f, 0f, 0f);
+            label = CreateText(labelName, buttonRect, labelText, fontSize, labelColor, TextAlignmentOptions.Center, true);
+            RectTransform labelRect = label.rectTransform;
+            labelRect.anchorMin = ButtonLabelAnchorMin;
+            labelRect.anchorMax = ButtonLabelAnchorMax;
+            labelRect.pivot = new Vector2(0.5f, 0.5f);
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
             label.characterSpacing = 3f;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = fontSize * 0.7f;
+            label.fontSizeMax = fontSize;
 
             return button;
         }
 
-        private static ColorBlock CreateButtonColors()
+        /// <summary>
+        /// Переход для слоя Hover: в покое и после клика он прозрачен, при наведении и нажатии виден.
+        /// </summary>
+        private static ColorBlock CreateArtButtonColors()
         {
             ColorBlock colors = ColorBlock.defaultColorBlock;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(0.85f, 0.95f, 1f, 1f);
-            colors.pressedColor = new Color(0.7f, 0.7f, 0.75f, 1f);
-            colors.selectedColor = Color.white;
-            colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.6f);
-            colors.fadeDuration = 0.1f;
+            colors.normalColor = new Color(1f, 1f, 1f, 0f);
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.85f, 1f);
+            colors.selectedColor = new Color(1f, 1f, 1f, 0f);
+            colors.disabledColor = new Color(1f, 1f, 1f, 0f);
+            colors.colorMultiplier = 1f;
+            colors.fadeDuration = 0.15f;
             return colors;
         }
 
@@ -1057,11 +1210,11 @@ namespace Solutio.EditorTools
             return image;
         }
 
-        private static Image CreateStrike(RectTransform parent, float length, float thickness)
+        private static Image CreateStrike(RectTransform parent, float length, float thickness, float angleDegrees = 50f)
         {
             RectTransform strikeRect = CreateRect("BanStrike", parent);
             Place(strikeRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(length, thickness));
-            strikeRect.localRotation = Quaternion.Euler(0f, 0f, 50f);
+            strikeRect.localRotation = Quaternion.Euler(0f, 0f, angleDegrees);
             Image strike = AddImage(strikeRect, null, DraftPalette.Critical);
             strike.enabled = false;
             return strike;

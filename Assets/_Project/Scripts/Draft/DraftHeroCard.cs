@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using DG.Tweening;
 using Solutio.Heroes;
 using TMPro;
@@ -22,6 +22,8 @@ namespace Solutio.Draft
     /// Графическая карточка героя в сетке драфта с эффектом свечения.
     /// Слои: внешнее свечение (glow), фон, ореол цвета роли за портретом (halo), портрет,
     /// нижняя плашка имени, блик (shine), затемнение (shade), лента состояния и рамка.
+    /// Рамка — нарисованный арт (Frame_HeroCard): у доступного героя она светится фиолетовым с мягким ореолом,
+    /// при наведении подкрашивается в цвет хода (сапфир — пик, красный — бан) и разгорается.
     /// Наведение — подъём карточки, свечение и пробегающий блик; выбор — пульсация свечения;
     /// пик пользователя — сапфир, пик ИИ — багрянец, бан — затемнение и перечёркивание.
     /// Все анимации DOTween с SetUpdate(true) и без переиспользования твинов. Видимость через CanvasGroup.
@@ -48,7 +50,10 @@ namespace Solutio.Draft
         [SerializeField] private Image banStrike;
 
         [Header("Glow")]
+        [SerializeField, Range(0f, 1f)] private float idleGlowAlpha = 0.35f;
         [SerializeField, Range(0f, 1f)] private float hoverGlowAlpha = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float hoverFrameTint = 0.35f;
+        [SerializeField, Range(0f, 1f)] private float selectedFrameTint = 0.6f;
         [SerializeField, Range(0f, 1f)] private float selectedGlowMin = 0.6f;
         [SerializeField, Range(0f, 1f)] private float selectedGlowMax = 1f;
         [SerializeField, Range(0f, 1f)] private float pickedGlowAlpha = 0.55f;
@@ -190,14 +195,20 @@ namespace Solutio.Draft
 
             _actionGlowColor = action == DraftActionType.Ban ? (Color)DraftPalette.Critical : DraftPalette.SapphireGlow;
 
-            if (State == DraftCardState.Available || State == DraftCardState.Selected)
+            // В покое доступная карточка светится фиолетовым; цвет хода — только при наведении и выборе
+            bool showsActionColor = State == DraftCardState.Selected || (State == DraftCardState.Available && _isHovered);
+            if (showsActionColor)
             {
                 SetColorKeepAlpha(glow, _actionGlowColor);
             }
 
             if (State == DraftCardState.Selected)
             {
-                frame.color = _actionGlowColor;
+                frame.color = GetSelectedFrameColor();
+            }
+            else if (State == DraftCardState.Available && _isHovered)
+            {
+                frame.color = GetHoverFrameColor();
             }
         }
 
@@ -258,9 +269,8 @@ namespace Solutio.Draft
 
             if (State == DraftCardState.Available)
             {
-                SetColorKeepAlpha(glow, _actionGlowColor);
-                FadeImage(ref _glowTween, glow, hoverGlowAlpha, hoverDuration);
-                frame.color = Color.Lerp(DraftPalette.FrameIdle, _actionGlowColor, 0.6f);
+                FadeColor(ref _glowTween, glow, WithAlpha(_actionGlowColor, hoverGlowAlpha), hoverDuration);
+                frame.color = GetHoverFrameColor();
             }
         }
 
@@ -291,33 +301,34 @@ namespace Solutio.Draft
 
         private void ApplyAvailable(bool instant)
         {
-            frame.color = _isHovered ? Color.Lerp(DraftPalette.FrameIdle, _actionGlowColor, 0.6f) : (Color)DraftPalette.FrameIdle;
+            frame.color = _isHovered ? GetHoverFrameColor() : (Color)DraftPalette.FrameArtIdle;
             portrait.color = _portraitTint;
             banStrike.enabled = false;
             stateOverlay.alpha = 0f;
 
-            SetColorKeepAlpha(glow, _actionGlowColor);
             SetColorKeepAlpha(halo, _roleColor);
 
-            float glowTarget = _isHovered ? hoverGlowAlpha : 0f;
+            Color glowTarget = _isHovered
+                ? WithAlpha(_actionGlowColor, hoverGlowAlpha)
+                : WithAlpha(DraftPalette.FrameArtGlow, idleGlowAlpha);
             float haloTarget = _isHovered ? activeHaloAlpha : idleHaloAlpha;
 
             if (instant)
             {
-                SetAlpha(glow, glowTarget);
+                glow.color = glowTarget;
                 SetAlpha(halo, haloTarget);
                 SetAlpha(shade, 0f);
                 return;
             }
 
-            FadeImage(ref _glowTween, glow, glowTarget, hoverDuration);
+            FadeColor(ref _glowTween, glow, glowTarget, hoverDuration);
             FadeImage(ref _haloTween, halo, haloTarget, hoverDuration);
             FadeImage(ref _shadeTween, shade, 0f, hoverDuration);
         }
 
         private void ApplySelected()
         {
-            frame.color = _actionGlowColor;
+            frame.color = GetSelectedFrameColor();
             portrait.color = _portraitTint;
             banStrike.enabled = false;
             stateOverlay.alpha = 0f;
@@ -386,10 +397,20 @@ namespace Solutio.Draft
 
             if (State == DraftCardState.Available)
             {
-                FadeImage(ref _glowTween, glow, 0f, hoverDuration);
+                FadeColor(ref _glowTween, glow, WithAlpha(DraftPalette.FrameArtGlow, idleGlowAlpha), hoverDuration);
                 FadeImage(ref _haloTween, halo, idleHaloAlpha, hoverDuration);
-                frame.color = DraftPalette.FrameIdle;
+                frame.color = DraftPalette.FrameArtIdle;
             }
+        }
+
+        private Color GetHoverFrameColor()
+        {
+            return Color.Lerp(DraftPalette.FrameArtIdle, _actionGlowColor, hoverFrameTint);
+        }
+
+        private Color GetSelectedFrameColor()
+        {
+            return Color.Lerp(DraftPalette.FrameArtIdle, _actionGlowColor, selectedFrameTint);
         }
 
         private static bool IsLocked(DraftCardState state)
@@ -406,6 +427,16 @@ namespace Solutio.Draft
             KillTween(ref tween);
             tween = image
                 .DOFade(alpha, duration)
+                .SetEase(Ease.OutQuad)
+                .Owned(gameObject);
+        }
+
+        /// <summary>Плавно меняет цвет вместе с альфой: свечение переходит из фиолетового в цвет хода без скачка.</summary>
+        private void FadeColor(ref Tween tween, Image image, Color target, float duration)
+        {
+            KillTween(ref tween);
+            tween = image
+                .DOColor(target, duration)
                 .SetEase(Ease.OutQuad)
                 .Owned(gameObject);
         }
@@ -486,6 +517,12 @@ namespace Solutio.Draft
             Color color = graphic.color;
             color.a = alpha;
             graphic.color = color;
+        }
+
+        private static Color WithAlpha(Color color, float alpha)
+        {
+            color.a = alpha;
+            return color;
         }
 
         private static void SetColorKeepAlpha(Graphic graphic, Color color)

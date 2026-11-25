@@ -1,4 +1,4 @@
-using DG.Tweening;
+﻿using DG.Tweening;
 using Solutio.Heroes;
 using TMPro;
 using UnityEngine;
@@ -8,7 +8,8 @@ namespace Solutio.Draft
 {
     /// <summary>
     /// Слот команды в верхней полосе драфта: пик (портрет + имя) или бан (малый портрет + перечёркивание).
-    /// Активный слот текущего хода пульсирует свечением цвета стороны.
+    /// Рамка — нарисованный арт (Frame_TeamSlot): пустой слот еле тлеет, активный слот текущего хода
+    /// разгорается в цвет хода и пульсирует свечением, заполненный окрашен в цвет стороны.
     /// Все анимации DOTween с SetUpdate(true), видимость портрета через CanvasGroup.
     /// </summary>
     [DisallowMultipleComponent]
@@ -33,6 +34,7 @@ namespace Solutio.Draft
         [SerializeField, Range(0f, 1f)] private float activeGlowMax = 0.9f;
         [SerializeField, Range(0f, 1f)] private float filledGlowAlpha = 0.3f;
         [SerializeField, Range(0.2f, 3f)] private float pulseDuration = 0.6f;
+        [SerializeField, Range(0f, 1f)] private float activeFrameTint = 0.6f;
 
         /// <summary>Пик или бан.</summary>
         public DraftActionType SlotType => slotType;
@@ -96,7 +98,7 @@ namespace Solutio.Draft
             Hero = null;
 
             content.localScale = Vector3.one;
-            frame.color = DraftPalette.FrameIdle;
+            frame.color = DraftPalette.FrameArtDim;
             portraitGroup.alpha = 0f;
             banStrike.enabled = false;
             SetGlow(DraftPalette.GetSideGlowColor(Side), 0f);
@@ -128,12 +130,12 @@ namespace Solutio.Draft
 
             if (!isActive)
             {
-                frame.color = DraftPalette.FrameIdle;
+                frame.color = DraftPalette.FrameArtDim;
                 _glowTween = glow.DOFade(0f, 0.2f).Owned(gameObject);
                 return;
             }
 
-            frame.color = glowColor;
+            frame.color = Color.Lerp(DraftPalette.FrameArtIdle, glowColor, activeFrameTint);
             SetGlow(glowColor, activeGlowMin);
             _glowTween = glow
                 .DOFade(activeGlowMax, pulseDuration)

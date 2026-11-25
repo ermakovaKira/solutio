@@ -33,6 +33,13 @@ namespace Solutio.Draft
         public static readonly Color32 MysticVignette = new Color32(0x07, 0x03, 0x0D, 0xFF);
         public static readonly Color32 MysticPanel = new Color32(0x16, 0x0F, 0x24, 0xF0);
 
+        // Нарисованная рамка карточки героя (Frame_HeroCard): белый — показать арт как есть,
+        // фиолетовое свечение доступного героя; занятые карточки перекрашиваются в цвет стороны
+        public static readonly Color32 FrameArtIdle = new Color32(0xFF, 0xFF, 0xFF, 0xFF);
+        public static readonly Color32 FrameArtGlow = new Color32(0x9B, 0x4D, 0xFF, 0xFF);
+        // Пустой слот команды: та же рамка, но «еле тлеет»
+        public static readonly Color32 FrameArtDim = new Color32(0x86, 0x78, 0x9E, 0xFF);
+
         public static readonly Color32 RoleTank = new Color32(0x7A, 0x93, 0xAE, 0xFF);
         public static readonly Color32 RoleCarry = new Color32(0xD0, 0x7A, 0x45, 0xFF);
         public static readonly Color32 RoleSupport = new Color32(0x5D, 0xB0, 0x8C, 0xFF);

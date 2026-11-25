@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using DG.Tweening;
 using Solutio.Heroes;
 using TMPro;
@@ -26,11 +26,17 @@ namespace Solutio.Draft
         [SerializeField] private TMP_Text statsText;
         [SerializeField] private Button confirmButton;
         [SerializeField] private Image confirmButtonImage;
+        [Tooltip("Светящийся слой кнопки при наведении (Btn_Active); подкрашивается вместе с основой")]
+        [SerializeField] private Image confirmButtonHover;
         [SerializeField] private TMP_Text confirmLabel;
         [SerializeField] private Image confirmGlow;
 
         [Header("Animation")]
         [SerializeField, Range(0.05f, 1f)] private float fadeDuration = 0.2f;
+
+        [Header("Art Tint")]
+        [Tooltip("Насколько нарисованные рамка портрета и кнопка подкрашиваются в цвет хода (0 — фиолетовый арт как есть)")]
+        [SerializeField, Range(0f, 1f)] private float accentTint = 0.6f;
 
         /// <summary>Нажата кнопка подтверждения бана или пика.</summary>
         public event Action OnConfirmClicked;
@@ -81,7 +87,8 @@ namespace Solutio.Draft
 
             portrait.sprite = portraitSprite;
             portrait.color = portraitTint;
-            portraitFrame.color = isBan ? (Color)DraftPalette.Critical : DraftPalette.SapphireGlow;
+            Color frameAccent = isBan ? (Color)DraftPalette.Critical : DraftPalette.SapphireGlow;
+            portraitFrame.color = Color.Lerp(DraftPalette.FrameArtIdle, frameAccent, accentTint);
 
             Color haloColor = DraftPalette.GetRoleColor(hero.Role);
             haloColor.a = 0.55f;
@@ -102,7 +109,13 @@ namespace Solutio.Draft
             roleText.color = DraftPalette.GetRoleColor(hero.Role);
             statsText.SetText("Атака {0:0}   ·   Броня {1:0}   ·   Здоровье {2:0}", hero.BaseAttack, hero.BaseArmor, hero.BaseHp);
 
-            confirmButtonImage.color = accent;
+            Color buttonTint = Color.Lerp(DraftPalette.FrameArtIdle, accent, accentTint);
+            confirmButtonImage.color = buttonTint;
+            if (confirmButtonHover != null)
+            {
+                confirmButtonHover.color = buttonTint;
+            }
+
             confirmLabel.SetText(isBan ? "ЗАБАНИТЬ" : "ВЫБРАТЬ");
 
             IsVisible = true;
