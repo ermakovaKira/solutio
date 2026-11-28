@@ -51,7 +51,29 @@ namespace Solutio.EditorTools
                 BaselineFromTop = 500,
                 PixelsPerUnit = 730f,
                 RunFps = 8.33f,
-                IdleFps = 8f
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "BabaYaga",
+                DisplayName = "Баба-Яга",
+                CellWidth = 416,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Svyatogor",
+                DisplayName = "Святогор",
+                CellWidth = 448,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 4.5f,
+                IdleFps = 5.5f
             }
         };
 
