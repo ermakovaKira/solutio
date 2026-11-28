@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Solutio.Battle;
+using Solutio.Heroes;
 using Solutio.Session;
 using TMPro;
 using UnityEditor;
@@ -18,6 +19,7 @@ namespace Solutio.EditorTools
     /// профиль постобработки (Bloom, Vignette), префабы башни, базы и декоративного света,
     /// сцену BattleMap.unity (камера URP, глобальный Light2D, Volume, фон, HUD, счётчик FPS)
     /// и добавляет её в Build Settings. Повторный запуск пересобирает всё заново.
+    /// День 16: на BattleController добавляется BattleUnitSpawner (герои на линиях, агро башен и баз).
     /// </summary>
     public static class BattleMapBuilder
     {
@@ -29,6 +31,7 @@ namespace Solutio.EditorTools
         private const string PrefabsFolder = "Assets/_Project/Prefabs/Battle";
         private const string LibraryPath = DataFolder + "/MapProfileLibrary.asset";
         private const string VolumeProfilePath = DataFolder + "/VP_Battle.asset";
+        private const string HeroPrefabPath = "Assets/_Project/Prefabs/Heroes/Hero_Poludennitsa.prefab";
 
         /// <summary>Размер исходной картинки ChatGPT, в пикселях которой записаны координаты.</summary>
         private const float SourceWidth = 1536f;
@@ -369,9 +372,9 @@ namespace Solutio.EditorTools
                 },
                 Lanes = new[]
                 {
-                    Lane(LaneId.Top, P(195, 660), P(135, 560), P(115, 465), P(145, 355), P(110, 250), P(130, 160), P(205, 88), P(300, 82), P(380, 108), P(458, 123), P(560, 108), P(640, 115), P(708, 128), P(800, 108), P(900, 85), P(1053, 115), P(1180, 132), P(1270, 145), P(1370, 165)),
+                    Lane(LaneId.Top, P(195, 660), P(160, 600), P(140, 534), P(143, 466), P(144, 402), P(133, 337), P(123, 273), P(145, 212), P(161, 154), P(192, 105), P(252, 81), P(318, 93), P(380, 121), P(452, 124), P(517, 97), P(580, 93), P(642, 112), P(708, 125), P(776, 112), P(838, 91), P(900, 91), P(963, 112), P(1029, 122), P(1097, 105), P(1160, 123), P(1226, 130), P(1291, 141), P(1346, 160), P(1370, 165)),
                     Lane(LaneId.Mid, P(195, 660), P(300, 628), P(408, 578), P(445, 515), P(530, 522), P(618, 522), P(680, 452), P(760, 412), P(845, 372), P(915, 285), P(1010, 280), P(1130, 238), P(1200, 192), P(1280, 170), P(1370, 165)),
-                    Lane(LaneId.Bot, P(195, 660), P(300, 712), P(400, 740), P(488, 717), P(600, 700), P(720, 712), P(838, 708), P(950, 735), P(1075, 715), P(1200, 702), P(1300, 742), P(1360, 752), P(1440, 700), P(1425, 600), P(1415, 447), P(1385, 350), P(1365, 250), P(1370, 165))
+                    Lane(LaneId.Bot, P(195, 660), P(256, 695), P(314, 733), P(377, 751), P(445, 737), P(512, 720), P(578, 726), P(640, 716), P(700, 726), P(767, 724), P(838, 712), P(905, 726), P(972, 744), P(1036, 736), P(1096, 709), P(1157, 703), P(1215, 728), P(1273, 756), P(1339, 760), P(1396, 726), P(1410, 677), P(1412, 622), P(1438, 555), P(1438, 489), P(1403, 430), P(1384, 372), P(1391, 307), P(1369, 248), P(1368, 190), P(1370, 165)),
                 },
                 Zones = new MapZone[]
                 {
@@ -736,6 +739,15 @@ namespace Solutio.EditorTools
             GameObject controllerObject = new GameObject("BattleController");
             BattleLightAnimator animator = controllerObject.AddComponent<BattleLightAnimator>();
             BattleSceneController controller = controllerObject.AddComponent<BattleSceneController>();
+            BattleUnitSpawner spawner = controllerObject.AddComponent<BattleUnitSpawner>();
+            Transform units = new GameObject("Units").transform;
+            HeroAnimatorView heroPrefab = AssetDatabase.LoadAssetAtPath<HeroAnimatorView>(HeroPrefabPath);
+            if (heroPrefab == null)
+            {
+                Debug.LogWarning($"[BattleMapBuilder] Не найден префаб героя {HeroPrefabPath} — сначала выполните «Solutio → Собрать анимации героев», затем пересоберите BattleMap.");
+            }
+
+            spawner.EditorAssign(controller, units, heroPrefab, null);
 
             TMP_Text title;
             TMP_Text feature;
@@ -763,6 +775,7 @@ namespace Solutio.EditorTools
                 feature);
 
             EditorUtility.SetDirty(controller);
+            EditorUtility.SetDirty(spawner);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
         }

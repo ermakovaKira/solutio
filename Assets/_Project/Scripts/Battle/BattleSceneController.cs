@@ -15,7 +15,7 @@ namespace Solutio.Battle
     /// SessionConfigurator.ActiveSession, находит её MapProfile и собирает поле:
     /// фон, глобальный свет, Bloom/Vignette, базы и башни сторон с Light2D,
     /// декоративные источники (лава, свечи, руны) и границы камеры.
-    /// Составы с предметами (EquipmentController.LastResult) пока только логируются — юниты появятся на Днях 15–16.
+    /// После сборки поднимает OnMapBuilt: BattleUnitSpawner (День 16) расставляет героев и включает агро построек.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BattleSceneController : MonoBehaviour
@@ -76,6 +76,9 @@ namespace Solutio.Battle
 
         /// <summary>Мировой размер картинки текущей карты.</summary>
         public Vector2 WorldSize { get; private set; }
+
+        /// <summary>Подробные логи боя включены (используют спавнер юнитов и TowerAI).</summary>
+        public bool DetailedLogging => enableDetailedLogging;
 
         /// <summary>Все постройки текущей карты (обе стороны).</summary>
         public IReadOnlyList<BattleStructureView> Structures => _structures;
@@ -372,7 +375,7 @@ namespace Solutio.Battle
             }
 
             Debug.Log($"{LogTag} Составы получены: пользователь {equipment.UserTeam.Count} героев / {equipment.UserEquippedCount} предметов, " +
-                      $"ИИ {equipment.AiTeam.Count} героев / {equipment.AiEquippedCount} предметов (юниты — Дни 15–16).");
+                      $"ИИ {equipment.AiTeam.Count} героев / {equipment.AiEquippedCount} предметов (расстановка — BattleUnitSpawner).");
         }
 
         private void LogMap(MapProfile profile, float buildMilliseconds)

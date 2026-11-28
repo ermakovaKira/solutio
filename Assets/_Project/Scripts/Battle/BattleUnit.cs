@@ -1,0 +1,222 @@
+﻿using System;
+using Solutio.Equipment;
+using Solutio.Heroes;
+using UnityEngine;
+
+namespace Solutio.Battle
+{
+    /// <summary>Тип боевой единицы на поле: герой или постройка.</summary>
+    public enum BattleUnitKind
+    {
+        Hero = 0,
+        Tower = 1,
+        Base = 2
+    }
+
+    /// <summary>
+    /// День 16. Боевые параметры по ролям и постройкам (дальность, скорость, габариты).
+    /// Одинаковы для обеих сторон: сложность ИИ на них не влияет.
+    /// </summary>
+    public static class BattleUnitStats
+    {
+        public const float HeroBodyRadius = 0.18f;
+        public const float TowerBodyRadius = 0.32f;
+        public const float BaseBodyRadius = 0.6f;
+
+        public const int TowerHp = 1500;
+        public const int TowerAttack = 90;
+        public const int TowerArmor = 8;
+        public const int BaseHp = 3000;
+        public const int BaseAttack = 120;
+        public const int BaseArmor = 12;
+
+        /// <summary>Дальность атаки героя от края его тела до края тела цели, мировых единиц.</summary>
+        public static float GetAttackRange(HeroRole role)
+        {
+            switch (role)
+            {
+                case HeroRole.Tank:
+                    return 0.45f;
+                case HeroRole.Carry:
+                    return 1.5f;
+                case HeroRole.Support:
+                    return 1.1f;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(role), role, "Неизвестная роль героя.");
+            }
+        }
+
+        /// <summary>Базовая скорость движения героя, мировых единиц в секунду.</summary>
+        public static float GetMoveSpeed(HeroRole role)
+        {
+            switch (role)
+            {
+                case HeroRole.Tank:
+                    return 0.55f;
+                case HeroRole.Carry:
+                    return 0.65f;
+                case HeroRole.Support:
+                    return 0.6f;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(role), role, "Неизвестная роль героя.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// День 16. Модель боевой единицы (чистый C#, без MonoBehaviour): герой или постройка.
+    /// Хранит сторону, линию, характеристики, позицию и текущую цель.
+    /// Позицию пишет UnitMovement, цель — UnitMovement/TowerAI. Урон и смерть — SimulationEngine (День 17).
+    /// </summary>
+    public sealed class BattleUnit
+    {
+        public int Id { get; }
+        public string Name { get; }
+        public BattleUnitKind Kind { get; }
+        public BattleSide Side { get; }
+        public LaneId Lane { get; }
+
+        /// <summary>Роль героя (для построек — Tank, не используется).</summary>
+        public HeroRole Role { get; }
+
+        public int Attack { get; }
+        public int Armor { get; }
+        public int MaxHp { get; }
+
+        /// <summary>Дальность атаки (для построек — радиус агро), мировых единиц.</summary>
+        public float AttackRange { get; }
+
+        /// <summary>Скорость движения, мировых единиц в секунду (у построек 0).</summary>
+        public float MoveSpeed { get; }
+
+        /// <summary>Радиус тела: дистанции считаются от края тела цели.</summary>
+        public float BodyRadius { get; }
+
+        public int CurrentHp { get; private set; }
+        public bool IsAlive => CurrentHp > 0;
+        public bool IsStructure => Kind != BattleUnitKind.Hero;
+
+        /// <summary>Позиция в мире (у ступней героя / основания постройки).</summary>
+        public Vector2 Position { get; set; }
+
+        /// <summary>Текущая цель атаки (null — целей нет).</summary>
+        public BattleUnit CurrentTarget { get; set; }
+
+        private BattleUnit(
+            int id,
+            string name,
+            BattleUnitKind kind,
+            BattleSide side,
+            LaneId lane,
+            HeroRole role,
+            int attack,
+            int armor,
+            int maxHp,
+            float attackRange,
+            float moveSpeed,
+            float bodyRadius,
+            Vector2 position)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException("Имя боевой единицы не может быть пустым.", nameof(name));
+            }
+
+            if (maxHp <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxHp), maxHp, "Запас ЗДР должен быть положительным.");
+            }
+
+            if (attackRange < 0f || moveSpeed < 0f || bodyRadius < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(attackRange), "Дальность, скорость и радиус тела не могут быть отрицательными.");
+            }
+
+            Id = id;
+            Name = name;
+            Kind = kind;
+            Side = side;
+            Lane = lane;
+            Role = role;
+            Attack = attack;
+            Armor = armor;
+            MaxHp = maxHp;
+            CurrentHp = maxHp;
+            AttackRange = attackRange;
+            MoveSpeed = moveSpeed;
+            BodyRadius = bodyRadius;
+            Position = position;
+        }
+
+        /// <summary>Создаёт героя по записи из базы и итоговым характеристикам с предметами.</summary>
+        public static BattleUnit CreateHero(int id, HeroRecord hero, HeroCombatStats stats, BattleSide side, LaneId lane)
+        {
+            if (hero == null)
+            {
+                throw new ArgumentNullException(nameof(hero));
+            }
+
+            return new BattleUnit(
+                id,
+                hero.Name,
+                BattleUnitKind.Hero,
+                side,
+                lane,
+                hero.Role,
+                stats.Attack,
+                stats.Armor,
+                Math.Max(1, stats.Hp),
+                BattleUnitStats.GetAttackRange(hero.Role),
+                BattleUnitStats.GetMoveSpeed(hero.Role),
+                BattleUnitStats.HeroBodyRadius,
+                Vector2.zero);
+        }
+
+        /// <summary>Создаёт постройку (башню или базу) с радиусом агро.</summary>
+        public static BattleUnit CreateStructure(int id, string name, BattleUnitKind kind, BattleSide side, LaneId lane, Vector2 position, float aggroRadius)
+        {
+            if (kind == BattleUnitKind.Hero)
+            {
+                throw new ArgumentException("Для героя используйте CreateHero.", nameof(kind));
+            }
+
+            bool isBase = kind == BattleUnitKind.Base;
+            return new BattleUnit(
+                id,
+                name,
+                kind,
+                side,
+                lane,
+                HeroRole.Tank,
+                isBase ? BattleUnitStats.BaseAttack : BattleUnitStats.TowerAttack,
+                isBase ? BattleUnitStats.BaseArmor : BattleUnitStats.TowerArmor,
+                isBase ? BattleUnitStats.BaseHp : BattleUnitStats.TowerHp,
+                aggroRadius,
+                0f,
+                isBase ? BattleUnitStats.BaseBodyRadius : BattleUnitStats.TowerBodyRadius,
+                position);
+        }
+
+        /// <summary>Расстояние от точки до края тела единицы (0 — точка внутри тела).</summary>
+        public float GetEdgeDistance(Vector2 point)
+        {
+            float distance = Vector2.Distance(point, Position) - BodyRadius;
+            return distance > 0f ? distance : 0f;
+        }
+
+        /// <summary>Задаёт текущее ЗДР с ограничением в [0; MaxHp] (урон считает SimulationEngine, День 17).</summary>
+        public void SetHp(int hp)
+        {
+            CurrentHp = hp < 0 ? 0 : (hp > MaxHp ? MaxHp : hp);
+            if (CurrentHp == 0)
+            {
+                CurrentTarget = null;
+            }
+        }
+
+        public override string ToString()
+        {
+            return $"{Name} ({Side}, {Kind}, {Lane})";
+        }
+    }
+}
