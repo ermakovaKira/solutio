@@ -30,6 +30,28 @@ namespace Solutio.Battle
         public const int BaseAttack = 120;
         public const int BaseArmor = 12;
 
+        /// <summary>Интервал между атаками башни, секунд (День 17).</summary>
+        public const float TowerAttackInterval = 1.5f;
+
+        /// <summary>Интервал между атаками базы, секунд (День 17).</summary>
+        public const float BaseAttackInterval = 2f;
+
+        /// <summary>Интервал между атаками героя по роли, секунд (День 17).</summary>
+        public static float GetAttackInterval(HeroRole role)
+        {
+            switch (role)
+            {
+                case HeroRole.Tank:
+                    return 1.2f;
+                case HeroRole.Carry:
+                    return 0.8f;
+                case HeroRole.Support:
+                    return 1f;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(role), role, "Неизвестная роль героя.");
+            }
+        }
+
         /// <summary>Дальность атаки героя от края его тела до края тела цели, мировых единиц.</summary>
         public static float GetAttackRange(HeroRole role)
         {
@@ -212,6 +234,13 @@ namespace Solutio.Battle
             {
                 CurrentTarget = null;
             }
+        }
+
+        /// <summary>Возрождение героя: полное ЗДР, цель сброшена (День 17). Позицию задаёт UnitMovement.ResetToStart.</summary>
+        public void Revive()
+        {
+            CurrentHp = MaxHp;
+            CurrentTarget = null;
         }
 
         public override string ToString()

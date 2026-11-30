@@ -48,6 +48,7 @@ namespace Solutio.Battle
         private HeroAnimatorView _view;
 
         private float _distance;
+        private float _startDistance;
         private float _homeLateral;
         private float _lateral;
         private float _retargetTimer;
@@ -103,7 +104,8 @@ namespace Solutio.Battle
             }
 
             _view = GetComponent<HeroAnimatorView>();
-            _distance = Mathf.Clamp(startDistance, 0f, route.Length);
+            _startDistance = Mathf.Clamp(startDistance, 0f, route.Length);
+            _distance = _startDistance;
             _homeLateral = Mathf.Clamp(lateralOffset, -MaxLateralOffset, MaxLateralOffset);
             _lateral = _homeLateral;
             _retargetTimer = RetargetInterval * Mathf.Repeat(retargetPhase, 1f);
@@ -114,6 +116,27 @@ namespace Solutio.Battle
             if (_view != null)
             {
                 _view.Face(unit.Side == BattleSide.Ai);
+            }
+        }
+
+        /// <summary>Возвращает героя в начало маршрута у своей базы (возрождение, День 17).</summary>
+        public void ResetToStart()
+        {
+            if (!_initialized)
+            {
+                return;
+            }
+
+            _distance = _startDistance;
+            _lateral = _homeLateral;
+            _retargetTimer = 0f;
+            IsMoving = false;
+            _unit.CurrentTarget = null;
+            ApplyPosition();
+
+            if (_view != null)
+            {
+                _view.Face(_unit.Side == BattleSide.Ai);
             }
         }
 
