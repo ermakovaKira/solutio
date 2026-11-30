@@ -74,6 +74,534 @@ namespace Solutio.EditorTools
                 PixelsPerUnit = 730f,
                 RunFps = 4.5f,
                 IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Alkonost",
+                DisplayName = "Алконост",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 7.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Bannik",
+                DisplayName = "Банник",
+                CellWidth = 512,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Beregynya",
+                DisplayName = "Берегиня",
+                CellWidth = 320,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Bolotnik",
+                DisplayName = "Болотник",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 7.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "VasilisaPremudraya",
+                DisplayName = "Василиса Премудрая",
+                CellWidth = 320,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 7.0f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Viy",
+                DisplayName = "Вий",
+                CellWidth = 416,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 6.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Vila",
+                DisplayName = "Вила",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 4.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Vodyanoy",
+                DisplayName = "Водяной",
+                CellWidth = 448,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Volkodlak",
+                DisplayName = "Волкодлак",
+                CellWidth = 512,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Gamayun",
+                DisplayName = "Гамаюн",
+                CellWidth = 320,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Gorynya",
+                DisplayName = "Горыня",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Domovoy",
+                DisplayName = "Домовой",
+                CellWidth = 384,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 7.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Dubynya",
+                DisplayName = "Дубыня",
+                CellWidth = 480,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "ZharPtitsa",
+                DisplayName = "Жар-птица",
+                CellWidth = 320,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 7.0f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Zhiva",
+                DisplayName = "Жива",
+                CellWidth = 320,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 4.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "ZmeyGorynych",
+                DisplayName = "Змей Горыныч",
+                CellWidth = 544,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 2.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "IdolishchePoganoe",
+                DisplayName = "Идолище Поганое",
+                CellWidth = 384,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Kikimora",
+                DisplayName = "Кикимора",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "KotBayun",
+                DisplayName = "Кот Баюн",
+                CellWidth = 416,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 7.0f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "KoshcheevaDoch",
+                DisplayName = "Кощеева дочь",
+                CellWidth = 416,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "KoscheyBessmertny",
+                DisplayName = "Кощей Бессмертный",
+                CellWidth = 512,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 11.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Leshy",
+                DisplayName = "Леший",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "LikhoOdnoglazoe",
+                DisplayName = "Лихо Одноглазое",
+                CellWidth = 416,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 4.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Likhoradka",
+                DisplayName = "Лихорадка",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Mavka",
+                DisplayName = "Мавка",
+                CellWidth = 320,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Makosh",
+                DisplayName = "Макошь",
+                CellWidth = 320,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 3.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Mara",
+                DisplayName = "Мара",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "MaryaMorevna",
+                DisplayName = "Марья Моревна",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "MatSyraZemlya",
+                DisplayName = "Мать Сыра Земля",
+                CellWidth = 448,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 4.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Morena",
+                DisplayName = "Морена",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 4.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Navka",
+                DisplayName = "Навка",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "NastasyaPolyanitsa",
+                DisplayName = "Настасья-поляница",
+                CellWidth = 448,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 7.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Nochnitsa",
+                DisplayName = "Ночница",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 4.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Oderikha",
+                DisplayName = "Обдериха",
+                CellWidth = 320,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "OgnennyZmey",
+                DisplayName = "Огненный Змей",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Sirin",
+                DisplayName = "Сирин",
+                CellWidth = 416,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "SoloveyRazboynik",
+                DisplayName = "Соловей-Разбойник",
+                CellWidth = 384,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Striga",
+                DisplayName = "Стрига",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "TugarinZmeevich",
+                DisplayName = "Тугарин Змеевич",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 6.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Upyr",
+                DisplayName = "Упырь",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Usynya",
+                DisplayName = "Усыня",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "KhozyaykaMednoyGory",
+                DisplayName = "Хозяйка Медной горы",
+                CellWidth = 384,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "TsarDevitsa",
+                DisplayName = "Царь-девица",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 6.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "ChudoYudo",
+                DisplayName = "Чудо-Юдо",
+                CellWidth = 416,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Chur",
+                DisplayName = "Чур",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 5.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "ChernyVsadnik",
+                DisplayName = "Чёрный всадник",
+                CellWidth = 352,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 4.0f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Shishiga",
+                DisplayName = "Шишига",
+                CellWidth = 416,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 9.0f,
+                IdleFps = 4.5f
+            },
+            new HeroSheetSpec
+            {
+                Key = "Yrka",
+                DisplayName = "Ырка",
+                CellWidth = 480,
+                CellHeight = 512,
+                BaselineFromTop = 500,
+                PixelsPerUnit = 730f,
+                RunFps = 8.5f,
+                IdleFps = 4.5f
             }
         };
 
