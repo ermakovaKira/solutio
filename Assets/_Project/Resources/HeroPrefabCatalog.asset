@@ -1,0 +1,118 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e837d18ba1974184870b798c38d41a5, type: 3}
+  m_Name: HeroPrefabCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Solutio.Heroes.HeroPrefabCatalog
+  entries:
+  - heroName: "\u041F\u043E\u043B\u0443\u0434\u0435\u043D\u043D\u0438\u0446\u0430"
+    prefab: {fileID: 6106569106656926923, guid: a44a8bedbe61e40398eb9d6192439341, type: 3}
+  - heroName: "\u0411\u0430\u0431\u0430-\u042F\u0433\u0430"
+    prefab: {fileID: 9153490437668837898, guid: 1fe8e29b5322a4eedab88592d114eab6, type: 3}
+  - heroName: "\u0421\u0432\u044F\u0442\u043E\u0433\u043E\u0440"
+    prefab: {fileID: 9195568076908808516, guid: 73d8d570884b74308b12c41ea5ff3ec9, type: 3}
+  - heroName: "\u0410\u043B\u043A\u043E\u043D\u043E\u0441\u0442"
+    prefab: {fileID: 8074501979564567574, guid: e8419d1f2592147109a4bec1e8abc3da, type: 3}
+  - heroName: "\u0411\u0430\u043D\u043D\u0438\u043A"
+    prefab: {fileID: 2084454945512309221, guid: b7a0048f9799c4d40a0c988328bf71d6, type: 3}
+  - heroName: "\u0411\u0435\u0440\u0435\u0433\u0438\u043D\u044F"
+    prefab: {fileID: 2741517070625376306, guid: 23e8c29dd013f40b39c9623ad10bf14e, type: 3}
+  - heroName: "\u0411\u043E\u043B\u043E\u0442\u043D\u0438\u043A"
+    prefab: {fileID: 746858534090896032, guid: 86044ea613e0445a6aa554c9702000f8, type: 3}
+  - heroName: "\u0412\u0430\u0441\u0438\u043B\u0438\u0441\u0430 \u041F\u0440\u0435\u043C\u0443\u0434\u0440\u0430\u044F"
+    prefab: {fileID: 1582904768433435841, guid: a4524158f839e4e3e921245c0fcc5569, type: 3}
+  - heroName: "\u0412\u0438\u0439"
+    prefab: {fileID: 4979624030517545102, guid: b69ca1954107948e5961e2e58668e818, type: 3}
+  - heroName: "\u0412\u0438\u043B\u0430"
+    prefab: {fileID: 8799242359575563906, guid: 3a443f5363bb049f2a18f08e91057141, type: 3}
+  - heroName: "\u0412\u043E\u0434\u044F\u043D\u043E\u0439"
+    prefab: {fileID: 4210733902033090153, guid: 4352cc4affa7f4cf2a0b90672a234e78, type: 3}
+  - heroName: "\u0412\u043E\u043B\u043A\u043E\u0434\u043B\u0430\u043A"
+    prefab: {fileID: 2950703322416676074, guid: abeab1b8d57af42a1b66590b1169bf24, type: 3}
+  - heroName: "\u0413\u0430\u043C\u0430\u044E\u043D"
+    prefab: {fileID: 7622764408971305269, guid: e860d8703bf43451fa28b07f8372d1d9, type: 3}
+  - heroName: "\u0413\u043E\u0440\u044B\u043D\u044F"
+    prefab: {fileID: 5402235113745099368, guid: 25ea74a5d833646e09b918475cbbc939, type: 3}
+  - heroName: "\u0414\u043E\u043C\u043E\u0432\u043E\u0439"
+    prefab: {fileID: 2860208271158150782, guid: c478a6fc8b75b4197bcddc0e2441d432, type: 3}
+  - heroName: "\u0414\u0443\u0431\u044B\u043D\u044F"
+    prefab: {fileID: 6024551750200162839, guid: dc6bb77c8b37b4809a4698ea3355c66c, type: 3}
+  - heroName: "\u0416\u0430\u0440-\u043F\u0442\u0438\u0446\u0430"
+    prefab: {fileID: 6965447397068506064, guid: bba82e014a7e5499cada6e5091c38ba7, type: 3}
+  - heroName: "\u0416\u0438\u0432\u0430"
+    prefab: {fileID: 8357214407955309209, guid: d2266ea736d334a02a5d004b041e590f, type: 3}
+  - heroName: "\u0417\u043C\u0435\u0439 \u0413\u043E\u0440\u044B\u043D\u044B\u0447"
+    prefab: {fileID: 6256103143717738413, guid: c50e6c089ecfb42c5955310fc89a4d4a, type: 3}
+  - heroName: "\u0418\u0434\u043E\u043B\u0438\u0449\u0435 \u041F\u043E\u0433\u0430\u043D\u043E\u0435"
+    prefab: {fileID: 1045253707511269301, guid: 867225ba8742c4821ab1920f4e54f878, type: 3}
+  - heroName: "\u041A\u0438\u043A\u0438\u043C\u043E\u0440\u0430"
+    prefab: {fileID: 1654844865880848644, guid: 40f4bc4ab39a848869c83c9954670161, type: 3}
+  - heroName: "\u041A\u043E\u0442 \u0411\u0430\u044E\u043D"
+    prefab: {fileID: 676009207831259509, guid: b28d9a4eb155745c3803d80da864fe7f, type: 3}
+  - heroName: "\u041A\u043E\u0449\u0435\u0435\u0432\u0430 \u0434\u043E\u0447\u044C"
+    prefab: {fileID: 860067548112591084, guid: f9834c5c49b0e4e229306ddc595ee500, type: 3}
+  - heroName: "\u041A\u043E\u0449\u0435\u0439 \u0411\u0435\u0441\u0441\u043C\u0435\u0440\u0442\u043D\u044B\u0439"
+    prefab: {fileID: 2754646489643551417, guid: 0baf92a51be4c429d9a6e0d07b33d9ae, type: 3}
+  - heroName: "\u041B\u0435\u0448\u0438\u0439"
+    prefab: {fileID: 6164884145654122676, guid: b59ade66bf2e04a278101947e10c50a3, type: 3}
+  - heroName: "\u041B\u0438\u0445\u043E \u041E\u0434\u043D\u043E\u0433\u043B\u0430\u0437\u043E\u0435"
+    prefab: {fileID: 6228030445992091422, guid: efee57e2dc6db439d9a4a6f5206fd574, type: 3}
+  - heroName: "\u041B\u0438\u0445\u043E\u0440\u0430\u0434\u043A\u0430"
+    prefab: {fileID: 7882515402676401360, guid: 42c8b1d00e89544df94544d2f7b3d8f1, type: 3}
+  - heroName: "\u041C\u0430\u0432\u043A\u0430"
+    prefab: {fileID: 8397024074714447752, guid: 8167bcfcf7f994a0aa919b4f2a97ce3e, type: 3}
+  - heroName: "\u041C\u0430\u043A\u043E\u0448\u044C"
+    prefab: {fileID: 4186444663155637279, guid: 0c03d6fe29ba544b88f5a173fd5bd083, type: 3}
+  - heroName: "\u041C\u0430\u0440\u0430"
+    prefab: {fileID: 9151760919035456795, guid: fde7b87cc15d44bfe85c73dfdd93e9d6, type: 3}
+  - heroName: "\u041C\u0430\u0440\u044C\u044F \u041C\u043E\u0440\u0435\u0432\u043D\u0430"
+    prefab: {fileID: 9131624866043695197, guid: deed25af701dc4da0857bac2d8a3d99f, type: 3}
+  - heroName: "\u041C\u0430\u0442\u044C \u0421\u044B\u0440\u0430 \u0417\u0435\u043C\u043B\u044F"
+    prefab: {fileID: 3127031090835127411, guid: 7fd3ad169c92f49ed8f33bc80b88de04, type: 3}
+  - heroName: "\u041C\u043E\u0440\u0435\u043D\u0430"
+    prefab: {fileID: 1865585217208338643, guid: fbd98f772c1164d10845dee7f481345a, type: 3}
+  - heroName: "\u041D\u0430\u0432\u043A\u0430"
+    prefab: {fileID: 2292878521853390653, guid: 60f16df6a878948c9b3d34e3d96eaabb, type: 3}
+  - heroName: "\u041D\u0430\u0441\u0442\u0430\u0441\u044C\u044F-\u043F\u043E\u043B\u044F\u043D\u0438\u0446\u0430"
+    prefab: {fileID: 2623870000250197362, guid: 00154a5d6789b4556b0fb11ea9423ad3, type: 3}
+  - heroName: "\u041D\u043E\u0447\u043D\u0438\u0446\u0430"
+    prefab: {fileID: 688301366457832429, guid: bc552ab7d753c41caa3a29d0ff46023b, type: 3}
+  - heroName: "\u041E\u0431\u0434\u0435\u0440\u0438\u0445\u0430"
+    prefab: {fileID: 3441251934903013024, guid: 424c4a09d03d2447db88f80eb7b93e6e, type: 3}
+  - heroName: "\u041E\u0433\u043D\u0435\u043D\u043D\u044B\u0439 \u0417\u043C\u0435\u0439"
+    prefab: {fileID: 6707987809497750072, guid: ca103a10e353447299017f02b7c07a48, type: 3}
+  - heroName: "\u0421\u0438\u0440\u0438\u043D"
+    prefab: {fileID: 2612628197599470488, guid: ded53a80d7a0c45f4adc5b55b92da4b9, type: 3}
+  - heroName: "\u0421\u043E\u043B\u043E\u0432\u0435\u0439-\u0420\u0430\u0437\u0431\u043E\u0439\u043D\u0438\u043A"
+    prefab: {fileID: 3388967563785755227, guid: 7a7c435ee2d234b7a8b25290a3753d50, type: 3}
+  - heroName: "\u0421\u0442\u0440\u0438\u0433\u0430"
+    prefab: {fileID: 7609003580856634756, guid: 42377d40e7f094e70ad3a2270d62cb88, type: 3}
+  - heroName: "\u0422\u0443\u0433\u0430\u0440\u0438\u043D \u0417\u043C\u0435\u0435\u0432\u0438\u0447"
+    prefab: {fileID: 6785839940429499239, guid: 0eb95be64c98f46c7989c5726423e37c, type: 3}
+  - heroName: "\u0423\u043F\u044B\u0440\u044C"
+    prefab: {fileID: 7717112631601846190, guid: 389226ae70a344686869e3c55a441534, type: 3}
+  - heroName: "\u0423\u0441\u044B\u043D\u044F"
+    prefab: {fileID: 4468682109092357045, guid: 078d1ebe8432d4a0c85d1027a6be6fff, type: 3}
+  - heroName: "\u0425\u043E\u0437\u044F\u0439\u043A\u0430 \u041C\u0435\u0434\u043D\u043E\u0439
+      \u0433\u043E\u0440\u044B"
+    prefab: {fileID: 6928733180678552624, guid: 28014edf8e5144dbd9f18e5ee1cb26aa, type: 3}
+  - heroName: "\u0426\u0430\u0440\u044C-\u0434\u0435\u0432\u0438\u0446\u0430"
+    prefab: {fileID: 4659720039998617456, guid: 0fd0e4c70e296431ab25a07b169428e3, type: 3}
+  - heroName: "\u0427\u0443\u0434\u043E-\u042E\u0434\u043E"
+    prefab: {fileID: 8548680607421177718, guid: cc5aa7fe752ee484081be0c00d421084, type: 3}
+  - heroName: "\u0427\u0443\u0440"
+    prefab: {fileID: 2693588026564132882, guid: 3762b046bb5154d5093faf2a1902d53e, type: 3}
+  - heroName: "\u0427\u0451\u0440\u043D\u044B\u0439 \u0432\u0441\u0430\u0434\u043D\u0438\u043A"
+    prefab: {fileID: 3706165786251444077, guid: f2c141cc2e5784cf5938891002b0ac00, type: 3}
+  - heroName: "\u0428\u0438\u0448\u0438\u0433\u0430"
+    prefab: {fileID: 1085621411753350831, guid: 51340bc4c1c5e4a2b8bc8a53b34db8af, type: 3}
+  - heroName: "\u042B\u0440\u043A\u0430"
+    prefab: {fileID: 7443978021317263052, guid: 760cad0131763469f841ad27620379ea, type: 3}

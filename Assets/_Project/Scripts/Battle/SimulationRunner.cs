@@ -30,6 +30,7 @@ namespace Solutio.Battle
 
         private readonly Dictionary<BattleUnit, UnitMovement> _movers = new Dictionary<BattleUnit, UnitMovement>(16);
         private readonly Dictionary<BattleUnit, Renderer[]> _renderers = new Dictionary<BattleUnit, Renderer[]>(16);
+        private readonly Dictionary<BattleUnit, BattleStructureView> _structures = new Dictionary<BattleUnit, BattleStructureView>(16);
         private SimulationEngine _engine;
         private float _nextSummary = SummaryInterval;
 
@@ -49,6 +50,11 @@ namespace Solutio.Battle
             if (GetComponent<SimulationSpeedController>() == null)
             {
                 gameObject.AddComponent<SimulationSpeedController>();
+            }
+
+            if (GetComponent<GoldManager>() == null)
+            {
+                gameObject.AddComponent<GoldManager>();
             }
         }
 
@@ -97,6 +103,7 @@ namespace Solutio.Battle
             Unsubscribe();
 
             CacheHeroes();
+            CacheStructures(registry);
             _nextSummary = SummaryInterval;
             _engine = new SimulationEngine(registry);
             _engine.OnDamageDealt += HandleDamageDealt;
@@ -157,6 +164,35 @@ namespace Solutio.Battle
             }
         }
 
+        private void CacheStructures(UnitRegistry registry)
+        {
+            _structures.Clear();
+            IReadOnlyList<BattleStructureView> views = spawner.SceneStructures;
+            if (views == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < registry.Count; i++)
+            {
+                BattleUnit unit = registry.All[i];
+                if (!unit.IsStructure)
+                {
+                    continue;
+                }
+
+                for (int v = 0; v < views.Count; v++)
+                {
+                    if (views[v] != null && views[v].name == unit.Name)
+                    {
+                        DeathEffectView.Get(views[v].gameObject).ResetVisual();
+                        _structures[unit] = views[v];
+                        break;
+                    }
+                }
+            }
+        }
+
         private void SetHeroVisible(BattleUnit unit, bool visible)
         {
             if (!_renderers.TryGetValue(unit, out Renderer[] renderers))
@@ -175,7 +211,15 @@ namespace Solutio.Battle
 
         private void HandleRespawnScheduled(BattleUnit unit, float delay)
         {
-            SetHeroVisible(unit, false);
+            if (_movers.TryGetValue(unit, out UnitMovement mover))
+            {
+                DeathEffectView.Get(mover.gameObject).Play(DeathStyle.Hero, () => SetHeroVisible(unit, false));
+            }
+            else
+            {
+                SetHeroVisible(unit, false);
+            }
+
             if (logDeaths)
             {
                 Debug.Log($"{LogTag} {_engine.ElapsedTime:0.00} с: «{unit.Name}» ({unit.Side}) возродится через {delay:0.0} с.");
@@ -187,6 +231,11 @@ namespace Solutio.Battle
             if (_movers.TryGetValue(unit, out UnitMovement mover))
             {
                 mover.ResetToStart();
+            }
+
+            if (_movers.TryGetValue(unit, out UnitMovement revived))
+            {
+                DeathEffectView.Get(revived.gameObject).ResetVisual();
             }
 
             SetHeroVisible(unit, true);
@@ -209,6 +258,11 @@ namespace Solutio.Battle
 
         private void HandleUnitDied(BattleUnit unit, BattleUnit killer)
         {
+            if (unit.IsStructure && _structures.TryGetValue(unit, out BattleStructureView structure) && structure != null)
+            {
+                DeathEffectView.Get(structure.gameObject).Play(DeathStyle.Structure, null);
+            }
+
             if (!logDeaths || unit.Kind == BattleUnitKind.Creep)
             {
                 return;

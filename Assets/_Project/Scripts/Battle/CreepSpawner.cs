@@ -167,7 +167,7 @@ namespace Solutio.Battle
             }
 
             _active.Remove(unit);
-            Release(creepObject);
+            DeathEffectView.Get(creepObject).Play(DeathStyle.Creep, () => Release(creepObject));
         }
 
         private void SpawnWave(int waveIndex)
@@ -313,6 +313,12 @@ namespace Solutio.Battle
             if (creepObject == null)
             {
                 return;
+            }
+
+            DeathEffectView effect = creepObject.GetComponent<DeathEffectView>();
+            if (effect != null)
+            {
+                effect.ResetVisual();
             }
 
             creepObject.SetActive(false);

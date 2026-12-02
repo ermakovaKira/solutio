@@ -57,6 +57,8 @@ namespace Solutio.Battle
         [SerializeField] private bool logTargetChanges = true;
 
         private readonly UnitRegistry _registry = new UnitRegistry(32);
+        private HeroPrefabCatalog _catalog;
+        private bool _catalogLoaded;
         private readonly List<GameObject> _heroObjects = new List<GameObject>(10);
         private readonly List<TowerAI> _towers = new List<TowerAI>(16);
         private readonly List<UnitMovement> _movers = new List<UnitMovement>(10);
@@ -72,6 +74,9 @@ namespace Solutio.Battle
 
         /// <summary>Движение героев текущего боя.</summary>
         public IReadOnlyList<UnitMovement> Movers => _movers;
+
+        /// <summary>Постройки текущей карты (без устаревших, уже удалённых).</summary>
+        public IReadOnlyList<BattleStructureView> SceneStructures => sceneController != null ? sceneController.Structures : null;
 
         /// <summary>ИИ построек текущего боя.</summary>
         public IReadOnlyList<TowerAI> Towers => _towers;
@@ -281,7 +286,7 @@ namespace Solutio.Battle
 
                 BattleUnit unit = BattleUnit.CreateHero(_registry.NextId(), loadout.Hero, loadout.Stats, side, path.Lane);
                 Vector2 start = route.Evaluate(distance);
-                HeroAnimatorView view = Instantiate(heroPrefab, new Vector3(start.x, start.y, 0f), Quaternion.identity, unitsRoot);
+                HeroAnimatorView view = Instantiate(ResolvePrefab(loadout.Hero.Name), new Vector3(start.x, start.y, 0f), Quaternion.identity, unitsRoot);
                 view.name = $"Hero_{side}_{path.Lane}_{loadout.Hero.Name}";
                 view.transform.localScale = new Vector3(heroScale, heroScale, 1f);
 
@@ -368,6 +373,31 @@ namespace Solutio.Battle
             }
 
             return team;
+        }
+
+        private HeroAnimatorView ResolvePrefab(string heroName)
+        {
+            if (!_catalogLoaded)
+            {
+                _catalogLoaded = true;
+                _catalog = Resources.Load<HeroPrefabCatalog>(HeroPrefabCatalog.ResourceName);
+                if (_catalog == null)
+                {
+                    Debug.LogWarning($"{LogTag} Нет каталога героев — запустите «Solutio → Собрать каталог героев». Все герои будут с обликом по умолчанию.", this);
+                }
+            }
+
+            if (_catalog != null && _catalog.TryGet(heroName, out HeroAnimatorView prefab))
+            {
+                return prefab;
+            }
+
+            if (_catalog != null)
+            {
+                Debug.LogWarning($"{LogTag} В каталоге нет героя «{heroName}» — взят облик по умолчанию.", this);
+            }
+
+            return heroPrefab;
         }
 
 #if UNITY_EDITOR
