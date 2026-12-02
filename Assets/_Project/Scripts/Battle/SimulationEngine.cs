@@ -40,6 +40,9 @@ namespace Solutio.Battle
         private readonly List<BattleUnit> _respawnUnits;
         private readonly List<float> _respawnTimers;
         private bool _finishRaised;
+        private readonly int[] _initialSecondTowers = new int[2];
+        private readonly Dictionary<int, float> _lastCombat = new Dictionary<int, float>(16);
+        private readonly Dictionary<int, float> _regenRemainder = new Dictionary<int, float>(16);
 
         /// <summary>Реестр единиц, над которым идёт расчёт.</summary>
         public UnitRegistry Registry => _registry;
@@ -90,6 +93,8 @@ namespace Solutio.Battle
             _killers = new List<BattleUnit>(8);
             _respawnUnits = new List<BattleUnit>(10);
             _respawnTimers = new List<float>(10);
+            CountInitialSecondTowers();
+            UpdateTierLocks();
         }
 
         /// <summary>
@@ -105,6 +110,7 @@ namespace Solutio.Battle
 
             ElapsedTime += deltaTime;
             ProcessRespawns(deltaTime);
+            ProcessRegeneration(deltaTime);
 
             // Снимок списка: реестр меняется при удалении выбывших, обход по нему напрямую небезопасен.
             _attackers.Clear();
@@ -128,6 +134,13 @@ namespace Solutio.Battle
                 if (target == null)
                 {
                     // Без цели оружие «взводится» и ждёт, первый удар по новой цели — сразу.
+                    _cooldowns[attacker.Id] = cooldown > 0f ? cooldown : 0f;
+                    continue;
+                }
+
+                if (target.IsUntargetable)
+                {
+                    attacker.CurrentTarget = null;
                     _cooldowns[attacker.Id] = cooldown > 0f ? cooldown : 0f;
                     continue;
                 }
@@ -192,6 +205,72 @@ namespace Solutio.Battle
             return true;
         }
 
+        /// <summary>
+        /// Ярусы построек (как в Dota 2): башня T2 закрыта, пока жива T1 той же линии и стороны;
+        /// база закрыта, пока не пала ни одна из T2 своей стороны. Закрытая постройка не получает урон.
+        /// </summary>
+        public void UpdateTierLocks()
+        {
+            IReadOnlyList<BattleUnit> units = _registry.All;
+            for (int i = 0; i < units.Count; i++)
+            {
+                BattleUnit unit = units[i];
+                if (!unit.IsStructure)
+                {
+                    continue;
+                }
+
+                if (unit.Kind == BattleUnitKind.Base)
+                {
+                    int secondAlive = 0;
+                    for (int j = 0; j < units.Count; j++)
+                    {
+                        BattleUnit other = units[j];
+                        if (other.Kind == BattleUnitKind.Tower && other.Side == unit.Side && other.Tier == 2 && other.IsAlive)
+                        {
+                            secondAlive++;
+                        }
+                    }
+
+                    int initial = _initialSecondTowers[(int)unit.Side];
+                    unit.IsUntargetable = initial > 0 && secondAlive >= initial;
+                    continue;
+                }
+
+                if (unit.Tier < 2)
+                {
+                    unit.IsUntargetable = false;
+                    continue;
+                }
+
+                bool firstAlive = false;
+                for (int j = 0; j < units.Count; j++)
+                {
+                    BattleUnit other = units[j];
+                    if (other.Kind == BattleUnitKind.Tower && other.Side == unit.Side && other.Lane == unit.Lane && other.Tier == 1 && other.IsAlive)
+                    {
+                        firstAlive = true;
+                        break;
+                    }
+                }
+
+                unit.IsUntargetable = firstAlive;
+            }
+        }
+
+        private void CountInitialSecondTowers()
+        {
+            IReadOnlyList<BattleUnit> units = _registry.All;
+            for (int i = 0; i < units.Count; i++)
+            {
+                BattleUnit unit = units[i];
+                if (unit.Kind == BattleUnitKind.Tower && unit.Tier == 2)
+                {
+                    _initialSecondTowers[(int)unit.Side]++;
+                }
+            }
+        }
+
         /// <summary>Оставшаяся перезарядка единицы, секунд (0 — готова бить).</summary>
         public float GetCooldown(BattleUnit unit)
         {
@@ -201,6 +280,66 @@ namespace Solutio.Battle
             }
 
             return _cooldowns.TryGetValue(unit.Id, out float cooldown) ? cooldown : 0f;
+        }
+
+        private void MarkCombat(BattleUnit unit)
+        {
+            if (unit != null && unit.Kind == BattleUnitKind.Hero)
+            {
+                _lastCombat[unit.Id] = ElapsedTime;
+            }
+        }
+
+        /// <summary>Регенерация героев: у своей базы 10%/с (фонтан), вне боя 1%/с, в бою нет.</summary>
+        private void ProcessRegeneration(float deltaTime)
+        {
+            IReadOnlyList<BattleUnit> units = _registry.All;
+            for (int i = 0; i < units.Count; i++)
+            {
+                BattleUnit unit = units[i];
+                if (unit.Kind != BattleUnitKind.Hero || !unit.IsAlive || unit.CurrentHp >= unit.MaxHp)
+                {
+                    continue;
+                }
+
+                float rate = 0f;
+                if (IsAtOwnFountain(unit, units))
+                {
+                    rate = DamageRules.FountainPerSecond;
+                }
+                else if (!_lastCombat.TryGetValue(unit.Id, out float last) || ElapsedTime - last >= DamageRules.OutOfCombatDelay)
+                {
+                    rate = DamageRules.RegenPerSecond;
+                }
+
+                if (rate <= 0f)
+                {
+                    continue;
+                }
+
+                _regenRemainder.TryGetValue(unit.Id, out float remainder);
+                remainder += unit.MaxHp * rate * deltaTime;
+                int whole = (int)remainder;
+                _regenRemainder[unit.Id] = remainder - whole;
+                if (whole > 0)
+                {
+                    unit.SetHp(unit.CurrentHp + whole);
+                }
+            }
+        }
+
+        private static bool IsAtOwnFountain(BattleUnit hero, IReadOnlyList<BattleUnit> units)
+        {
+            for (int i = 0; i < units.Count; i++)
+            {
+                BattleUnit other = units[i];
+                if (other.Kind == BattleUnitKind.Base && other.Side == hero.Side)
+                {
+                    return other.GetEdgeDistance(hero.Position) <= DamageRules.FountainRadius;
+                }
+            }
+
+            return false;
         }
 
         private void ProcessRespawns(float deltaTime)
@@ -227,12 +366,19 @@ namespace Solutio.Battle
         private void ApplyHit(BattleUnit attacker, BattleUnit target)
         {
             int damage = DamageRules.CalculateDamage(attacker, target);
+            if (target.IsStructure)
+            {
+                damage = (int)Math.Round(damage * DamageRules.GetStructurePressure(ElapsedTime), MidpointRounding.AwayFromZero);
+            }
+
             DealDamage(attacker, target, damage);
         }
 
         private void DealDamage(BattleUnit attacker, BattleUnit target, int damage)
         {
             int hpBefore = target.CurrentHp;
+            MarkCombat(attacker);
+            MarkCombat(target);
             target.SetHp(hpBefore - damage);
             int hpAfter = target.CurrentHp;
             TotalHits++;
@@ -279,8 +425,23 @@ namespace Solutio.Battle
                 }
             }
 
+            bool structureFell = false;
+            for (int i = 0; i < _fallen.Count; i++)
+            {
+                if (_fallen[i].IsStructure)
+                {
+                    structureFell = true;
+                    break;
+                }
+            }
+
             _fallen.Clear();
             _killers.Clear();
+
+            if (structureFell)
+            {
+                UpdateTierLocks();
+            }
 
             if (IsFinished && !_finishRaised)
             {

@@ -63,6 +63,9 @@ namespace Solutio.Battle
         private readonly List<ZoneCircle> _zones = new List<ZoneCircle>(8);
         private readonly int[] _perLaneCount = new int[4];
         private Material _runtimeMaterial;
+        private MapProfile _profile;
+        private MovementContext _moveContext;
+        private Material _lineMaterial;
 
         /// <summary>Реестр всех единиц текущего боя.</summary>
         public UnitRegistry Registry => _registry;
@@ -72,6 +75,21 @@ namespace Solutio.Battle
 
         /// <summary>ИИ построек текущего боя.</summary>
         public IReadOnlyList<TowerAI> Towers => _towers;
+
+        /// <summary>Профиль текущей карты (null до первой сборки).</summary>
+        public MapProfile Profile => _profile;
+
+        /// <summary>Контекст движения (зоны и модификаторы скорости карты).</summary>
+        public MovementContext MoveContext => _moveContext;
+
+        /// <summary>Материал линий (метки сторон).</summary>
+        public Material LineMaterial => _lineMaterial;
+
+        /// <summary>Размер мира карты, мировых единиц.</summary>
+        public Vector2 WorldSize => sceneController != null ? sceneController.WorldSize : Vector2.zero;
+
+        /// <summary>Родитель боевых объектов.</summary>
+        public Transform UnitsRoot => unitsRoot;
 
         /// <summary>Единицы расставлены (после сборки карты).</summary>
         public event Action<UnitRegistry> OnUnitsSpawned;
@@ -149,6 +167,10 @@ namespace Solutio.Battle
                 MovementSpeedRules.FromFeature(profile.FeatureType, profile.FeaturePrimaryValue, profile.FeatureSecondaryValue));
             float aggroMultiplier = MovementSpeedRules.GetAggroRadiusMultiplier(profile.FeatureType, profile.FeaturePrimaryValue);
 
+            _profile = profile;
+            _moveContext = context;
+            _lineMaterial = material;
+
             RegisterStructures(profile, aggroMultiplier, userRoller, aiRoller, material);
 
             IReadOnlyList<HeroLoadout> userTeam = equipment != null ? equipment.UserTeam : CreateTestTeam(BattleSide.User);
@@ -193,7 +215,8 @@ namespace Solutio.Battle
                     view.Side,
                     view.Lane,
                     position,
-                    radius);
+                    radius,
+                    view.Tier);
                 _registry.Add(unit);
 
                 TowerAI ai = view.GetComponent<TowerAI>();

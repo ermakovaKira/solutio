@@ -17,6 +17,41 @@ namespace Solutio.Battle
         /// <summary>Допуск дальности атаки, мировых единиц: гасит дрожание позиции на границе радиуса.</summary>
         public const float RangeTolerance = 0.05f;
 
+        /// <summary>Регенерация героя вне боя, доля максимального ЗДР в секунду.</summary>
+        public const float RegenPerSecond = 0.01f;
+
+        /// <summary>Регенерация героя у своей базы («фонтан»), доля максимального ЗДР в секунду.</summary>
+        public const float FountainPerSecond = 0.10f;
+
+        /// <summary>Радиус фонтана от края базы, мировых единиц.</summary>
+        public const float FountainRadius = 1.6f;
+
+        /// <summary>Секунд без боя, после которых включается обычная регенерация.</summary>
+        public const float OutOfCombatDelay = 5f;
+
+        /// <summary>Герой уходит лечиться, если ЗДР ниже этой доли.</summary>
+        public const float RetreatHpFraction = 0.35f;
+
+        /// <summary>Герой возвращается в бой, когда ЗДР выше этой доли.</summary>
+        public const float ReturnHpFraction = 0.85f;
+
+        /// <summary>С этой секунды боя растёт давление на постройки.</summary>
+        public const float PressureStartTime = 600f;
+
+        /// <summary>Прибавка урона по постройкам за каждую минуту после начала давления.</summary>
+        public const float PressurePerMinute = 0.10f;
+
+        /// <summary>Множитель урона по постройкам на указанной секунде боя.</summary>
+        public static float GetStructurePressure(float elapsedSeconds)
+        {
+            if (elapsedSeconds <= PressureStartTime)
+            {
+                return 1f;
+            }
+
+            return 1f + PressurePerMinute * (elapsedSeconds - PressureStartTime) / 60f;
+        }
+
         /// <summary>Базовое время возрождения героя, секунд.</summary>
         public const float RespawnBaseDelay = 8f;
 
@@ -60,7 +95,13 @@ namespace Solutio.Battle
                 throw new ArgumentNullException(nameof(target));
             }
 
-            return CalculateDamage(attacker.Attack, target.Armor);
+            int damage = CalculateDamage(attacker.Attack, target.Armor);
+            if (attacker.Kind == BattleUnitKind.Creep && attacker.CreepKind == CreepType.Siege && target.IsStructure)
+            {
+                damage = (int)Math.Round(damage * WaveRules.SiegeStructureMultiplier, MidpointRounding.AwayFromZero);
+            }
+
+            return damage;
         }
 
         /// <summary>Интервал между атаками единицы, секунд.</summary>
@@ -79,6 +120,8 @@ namespace Solutio.Battle
                     return BattleUnitStats.TowerAttackInterval;
                 case BattleUnitKind.Base:
                     return BattleUnitStats.BaseAttackInterval;
+                case BattleUnitKind.Creep:
+                    return WaveRules.GetBaseStats(unit.CreepKind).AttackInterval;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(unit), unit.Kind, "Неизвестный тип боевой единицы.");
             }
@@ -87,7 +130,7 @@ namespace Solutio.Battle
         /// <summary>Может ли атакующий ударить цель прямо сейчас: цель жива, вражеская и в радиусе атаки.</summary>
         public static bool CanHit(BattleUnit attacker, BattleUnit target)
         {
-            if (attacker == null || target == null || !attacker.IsAlive || !target.IsAlive || attacker.Side == target.Side)
+            if (attacker == null || target == null || !attacker.IsAlive || !target.IsAlive || attacker.Side == target.Side || target.IsUntargetable)
             {
                 return false;
             }

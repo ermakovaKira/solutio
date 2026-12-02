@@ -10,7 +10,8 @@ namespace Solutio.Battle
     {
         Hero = 0,
         Tower = 1,
-        Base = 2
+        Base = 2,
+        Creep = 3
     }
 
     /// <summary>
@@ -26,7 +27,9 @@ namespace Solutio.Battle
         public const int TowerHp = 1500;
         public const int TowerAttack = 90;
         public const int TowerArmor = 8;
-        public const int BaseHp = 3000;
+        public const int BaseHp = 3500;
+        public const int TowerHpTier1 = 1800;
+        public const int TowerHpTier2 = 2200;
         public const int BaseAttack = 120;
         public const int BaseArmor = 12;
 
@@ -116,7 +119,16 @@ namespace Solutio.Battle
 
         public int CurrentHp { get; private set; }
         public bool IsAlive => CurrentHp > 0;
-        public bool IsStructure => Kind != BattleUnitKind.Hero;
+        public bool IsStructure => Kind == BattleUnitKind.Tower || Kind == BattleUnitKind.Base;
+
+        /// <summary>Тип крипа (имеет смысл только для Kind = Creep).</summary>
+        public CreepType CreepKind { get; }
+
+        /// <summary>Ярус постройки: башня 1 или 2, база 3 (у героев и крипов 0).</summary>
+        public int Tier { get; }
+
+        /// <summary>Постройка пока закрыта ярусом: не может быть целью и не получает урон (ставит SimulationEngine).</summary>
+        public bool IsUntargetable { get; set; }
 
         /// <summary>Позиция в мире (у ступней героя / основания постройки).</summary>
         public Vector2 Position { get; set; }
@@ -137,7 +149,9 @@ namespace Solutio.Battle
             float attackRange,
             float moveSpeed,
             float bodyRadius,
-            Vector2 position)
+            Vector2 position,
+            CreepType creepKind,
+            int tier)
         {
             if (string.IsNullOrWhiteSpace(name))
             {
@@ -168,6 +182,8 @@ namespace Solutio.Battle
             MoveSpeed = moveSpeed;
             BodyRadius = bodyRadius;
             Position = position;
+            CreepKind = creepKind;
+            Tier = tier;
         }
 
         /// <summary>Создаёт героя по записи из базы и итоговым характеристикам с предметами.</summary>
@@ -191,15 +207,39 @@ namespace Solutio.Battle
                 BattleUnitStats.GetAttackRange(hero.Role),
                 BattleUnitStats.GetMoveSpeed(hero.Role),
                 BattleUnitStats.HeroBodyRadius,
-                Vector2.zero);
+                Vector2.zero,
+                CreepType.Melee,
+                0);
+        }
+
+        /// <summary>Создаёт крипа указанного типа с множителем силы (рост по времени боя).</summary>
+        public static BattleUnit CreateCreep(int id, BattleSide side, LaneId lane, CreepType type, float scale)
+        {
+            CreepStats stats = WaveRules.GetScaledStats(type, scale);
+            return new BattleUnit(
+                id,
+                WaveRules.GetName(side, type),
+                BattleUnitKind.Creep,
+                side,
+                lane,
+                HeroRole.Tank,
+                stats.Attack,
+                stats.Armor,
+                stats.Hp,
+                stats.AttackRange,
+                stats.MoveSpeed,
+                stats.BodyRadius,
+                Vector2.zero,
+                type,
+                0);
         }
 
         /// <summary>Создаёт постройку (башню или базу) с радиусом агро.</summary>
-        public static BattleUnit CreateStructure(int id, string name, BattleUnitKind kind, BattleSide side, LaneId lane, Vector2 position, float aggroRadius)
+        public static BattleUnit CreateStructure(int id, string name, BattleUnitKind kind, BattleSide side, LaneId lane, Vector2 position, float aggroRadius, int tier = 1)
         {
-            if (kind == BattleUnitKind.Hero)
+            if (kind != BattleUnitKind.Tower && kind != BattleUnitKind.Base)
             {
-                throw new ArgumentException("Для героя используйте CreateHero.", nameof(kind));
+                throw new ArgumentException("CreateStructure создаёт только башни и базы.", nameof(kind));
             }
 
             bool isBase = kind == BattleUnitKind.Base;
@@ -212,11 +252,13 @@ namespace Solutio.Battle
                 HeroRole.Tank,
                 isBase ? BattleUnitStats.BaseAttack : BattleUnitStats.TowerAttack,
                 isBase ? BattleUnitStats.BaseArmor : BattleUnitStats.TowerArmor,
-                isBase ? BattleUnitStats.BaseHp : BattleUnitStats.TowerHp,
+                isBase ? BattleUnitStats.BaseHp : (tier >= 2 ? BattleUnitStats.TowerHpTier2 : BattleUnitStats.TowerHpTier1),
                 aggroRadius,
                 0f,
                 isBase ? BattleUnitStats.BaseBodyRadius : BattleUnitStats.TowerBodyRadius,
-                position);
+                position,
+                CreepType.Melee,
+                isBase ? 3 : (tier < 1 ? 1 : tier));
         }
 
         /// <summary>Расстояние от точки до края тела единицы (0 — точка внутри тела).</summary>

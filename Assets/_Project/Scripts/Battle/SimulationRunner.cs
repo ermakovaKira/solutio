@@ -13,6 +13,7 @@ namespace Solutio.Battle
     [DisallowMultipleComponent]
     public sealed class SimulationRunner : MonoBehaviour
     {
+        private const float SummaryInterval = 60f;
         private const string LogTag = "<color=#E04C4C>[Simulation]</color>";
 
         [SerializeField] private BattleUnitSpawner spawner;
@@ -30,6 +31,7 @@ namespace Solutio.Battle
         private readonly Dictionary<BattleUnit, UnitMovement> _movers = new Dictionary<BattleUnit, UnitMovement>(16);
         private readonly Dictionary<BattleUnit, Renderer[]> _renderers = new Dictionary<BattleUnit, Renderer[]>(16);
         private SimulationEngine _engine;
+        private float _nextSummary = SummaryInterval;
 
         /// <summary>Текущий движок симуляции (null до первой расстановки).</summary>
         public SimulationEngine Engine => _engine;
@@ -42,6 +44,11 @@ namespace Solutio.Battle
             if (spawner == null)
             {
                 spawner = GetComponent<BattleUnitSpawner>();
+            }
+
+            if (GetComponent<SimulationSpeedController>() == null)
+            {
+                gameObject.AddComponent<SimulationSpeedController>();
             }
         }
 
@@ -78,6 +85,11 @@ namespace Solutio.Battle
             }
 
             _engine.Tick(Time.deltaTime * timeScale);
+            if (logDeaths && _engine.ElapsedTime >= _nextSummary)
+            {
+                _nextSummary += SummaryInterval;
+                LogSummary();
+            }
         }
 
         private void HandleUnitsSpawned(UnitRegistry registry)
@@ -85,6 +97,7 @@ namespace Solutio.Battle
             Unsubscribe();
 
             CacheHeroes();
+            _nextSummary = SummaryInterval;
             _engine = new SimulationEngine(registry);
             _engine.OnDamageDealt += HandleDamageDealt;
             _engine.OnUnitDied += HandleUnitDied;
@@ -114,6 +127,16 @@ namespace Solutio.Battle
             _engine.OnUnitRespawned -= HandleUnitRespawned;
             _engine.OnBattleFinished -= HandleBattleFinished;
             _engine = null;
+        }
+
+        private void LogSummary()
+        {
+            UnitRegistry r = _engine.Registry;
+            Debug.Log($"{LogTag} Сводка {_engine.ElapsedTime / 60f:0.0} мин: " +
+                      $"герои {r.CountAlive(BattleSide.User, BattleUnitKind.Hero)}:{r.CountAlive(BattleSide.Ai, BattleUnitKind.Hero)}, " +
+                      $"крипы {r.CountAlive(BattleSide.User, BattleUnitKind.Creep)}:{r.CountAlive(BattleSide.Ai, BattleUnitKind.Creep)}, " +
+                      $"башни {r.CountAlive(BattleSide.User, BattleUnitKind.Tower)}:{r.CountAlive(BattleSide.Ai, BattleUnitKind.Tower)} (пользователь : ИИ). " +
+                      $"Ударов {_engine.TotalHits}, выбыло {_engine.TotalDeaths}, ждут возрождения {_engine.PendingRespawns}.");
         }
 
         private void CacheHeroes()
@@ -186,7 +209,7 @@ namespace Solutio.Battle
 
         private void HandleUnitDied(BattleUnit unit, BattleUnit killer)
         {
-            if (!logDeaths)
+            if (!logDeaths || unit.Kind == BattleUnitKind.Creep)
             {
                 return;
             }

@@ -139,7 +139,7 @@ namespace Solutio.Battle
                 _unit.Position,
                 _unit.BodyRadius,
                 _unit.AttackRange,
-                TargetKindMask.Heroes,
+                TargetKindMask.Units,
                 TargetRoleMask.All,
                 _priority);
         }
@@ -150,10 +150,24 @@ namespace Solutio.Battle
             BattleUnit current = _unit.CurrentTarget;
 
             // Защита союзника важнее удержания цели: враг, бьющий нашего героя в зоне, перехватывает агро.
-            BattleUnit attacker = TargetSelector.FindAttackerOfAlly(units, query);
+            BattleUnit attacker = TargetSelector.FindAttackerOfAlly(units, query.WithKinds(TargetKindMask.Heroes));
             if (attacker != null && (current == null || !TargetSelector.IsAttackingAllyHero(query, current)))
             {
                 SetTarget(attacker);
+                return;
+            }
+
+            // Крип или защита союзника держатся до выхода цели из зоны.
+            if (current != null && (current.Kind == BattleUnitKind.Creep || TargetSelector.IsAttackingAllyHero(query, current)))
+            {
+                return;
+            }
+
+            // Как в Dota 2 / LoL: пока в зоне есть вражеские крипы, башня бьёт их, а не героев.
+            BattleUnit creep = TargetSelector.Select(units, query.WithKinds(TargetKindMask.Creeps), true);
+            if (creep != null)
+            {
+                SetTarget(creep);
                 return;
             }
 
@@ -162,7 +176,7 @@ namespace Solutio.Battle
                 return;
             }
 
-            SetTarget(TargetSelector.Select(units, query, _roller.RollOptimal()));
+            SetTarget(TargetSelector.Select(units, query.WithKinds(TargetKindMask.Heroes), _roller.RollOptimal()));
         }
 
         private void SetTarget(BattleUnit target)

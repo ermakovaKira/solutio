@@ -14,8 +14,10 @@ namespace Solutio.Battle
         Heroes = 1 << 0,
         Towers = 1 << 1,
         Bases = 1 << 2,
+        Creeps = 1 << 3,
         Structures = Towers | Bases,
-        All = Heroes | Towers | Bases
+        Units = Heroes | Creeps,
+        All = Heroes | Towers | Bases | Creeps
     }
 
     /// <summary>Какие роли героев допускаются фильтром целей (на постройки не влияет).</summary>
@@ -129,6 +131,8 @@ namespace Solutio.Battle
                     return TargetKindMask.Heroes;
                 case BattleUnitKind.Tower:
                     return TargetKindMask.Towers;
+                case BattleUnitKind.Creep:
+                    return TargetKindMask.Creeps;
                 default:
                     return TargetKindMask.Bases;
             }
@@ -158,7 +162,7 @@ namespace Solutio.Battle
         /// <summary>Проходит ли единица фильтр запроса: враг, живой, нужного типа и роли, в радиусе.</summary>
         public static bool PassesFilter(in TargetQuery query, BattleUnit candidate)
         {
-            if (candidate == null || !candidate.IsAlive || candidate.Side == query.SeekerSide)
+            if (candidate == null || !candidate.IsAlive || candidate.Side == query.SeekerSide || candidate.IsUntargetable)
             {
                 return false;
             }
