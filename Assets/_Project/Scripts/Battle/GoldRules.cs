@@ -47,6 +47,20 @@ namespace Solutio.Battle
             OnGoldChanged?.Invoke(BattleSide.Ai, 0, 0);
         }
 
+        /// <summary>День 19. Списывает золото стороны. false — сумма некорректна или золота не хватает (баланс не меняется).</summary>
+        public bool TrySpend(BattleSide side, int amount)
+        {
+            int index = (int)side;
+            if (amount < 0 || _gold[index] < amount)
+            {
+                return false;
+            }
+
+            _gold[index] -= amount;
+            OnGoldChanged?.Invoke(side, _gold[index], -amount);
+            return true;
+        }
+
         /// <summary>Начисляет награду стороне убийцы. Возвращает размер награды (0 — не начислено).</summary>
         public int Award(BattleUnit victim, BattleUnit killer)
         {

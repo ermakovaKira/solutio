@@ -56,6 +56,11 @@ namespace Solutio.Battle
             {
                 gameObject.AddComponent<GoldManager>();
             }
+
+            if (GetComponent<Solutio.Shop.ShopManager>() == null)
+            {
+                gameObject.AddComponent<Solutio.Shop.ShopManager>();
+            }
         }
 
         private void OnEnable()

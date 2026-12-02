@@ -623,7 +623,7 @@ namespace Solutio.Battle
             Button tabButton = tab.gameObject.AddComponent<Button>();
             tabButton.targetGraphic = tabImage;
             tabButton.onClick.AddListener(() => SetExpanded(!_expanded, true));
-            _arrow = NewImage("Arrow", tab, _arrowRight, new Vector2(10f, -62f), new Vector2(32f, 40f));
+            _arrow = NewImage("Arrow", tab, _arrowRight, new Vector2(10f, -71f), new Vector2(32f, 40f));
 
             RectTransform content = NewRect("Content", _panel, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, Vector2.zero);
             content.anchorMin = Vector2.zero;

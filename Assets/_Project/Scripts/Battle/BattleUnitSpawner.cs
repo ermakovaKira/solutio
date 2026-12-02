@@ -54,7 +54,7 @@ namespace Solutio.Battle
         [SerializeField] private bool showAggroRings = true;
 
         [Header("Debug")]
-        [SerializeField] private bool logTargetChanges = true;
+        [SerializeField] private bool logTargetChanges = false;
 
         private readonly UnitRegistry _registry = new UnitRegistry(32);
         private HeroPrefabCatalog _catalog;

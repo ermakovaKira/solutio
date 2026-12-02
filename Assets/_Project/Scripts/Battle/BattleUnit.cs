@@ -104,9 +104,9 @@ namespace Solutio.Battle
         /// <summary>Роль героя (для построек — Tank, не используется).</summary>
         public HeroRole Role { get; }
 
-        public int Attack { get; }
-        public int Armor { get; }
-        public int MaxHp { get; }
+        public int Attack { get; private set; }
+        public int Armor { get; private set; }
+        public int MaxHp { get; private set; }
 
         /// <summary>Дальность атаки (для построек — радиус агро), мировых единиц.</summary>
         public float AttackRange { get; }
@@ -275,6 +275,25 @@ namespace Solutio.Battle
             if (CurrentHp == 0)
             {
                 CurrentTarget = null;
+            }
+        }
+
+        /// <summary>
+        /// День 19. Покупка предмета: прибавляет бонусы к АТК/БРН/ЗДР. Бонус ЗДР увеличивает и максимум, и текущее значение.
+        /// </summary>
+        public void ApplyBonus(int attack, int armor, int hp)
+        {
+            Attack = Math.Max(0, Attack + attack);
+            Armor = Math.Max(0, Armor + armor);
+            if (hp != 0)
+            {
+                int newMax = Math.Max(1, MaxHp + hp);
+                int delta = newMax - MaxHp;
+                MaxHp = newMax;
+                if (IsAlive)
+                {
+                    CurrentHp = Math.Min(MaxHp, Math.Max(1, CurrentHp + delta));
+                }
             }
         }
 

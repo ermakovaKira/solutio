@@ -1,0 +1,281 @@
+using System.Collections.Generic;
+using Solutio.Battle;
+using Solutio.Database;
+using Solutio.Items;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace Solutio.Shop
+{
+    /// <summary>
+    /// День 19. Контроллер магазина боя: ЛКМ по живому герою стороны «Пользователь» открывает окно,
+    /// покупка списывает золото (GoldLedger.TrySpend) и применяет бонусы к герою (BattleUnit.ApplyBonus).
+    /// Убийство, совершённое героем, сбрасывает его предложение и таймер (ShopGenerator.NotifyKill).
+    /// Добавляется SimulationRunner'ом автоматически. Окно — InGameShopUI.prefab из Resources.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class ShopManager : MonoBehaviour
+    {
+        private const string LogTag = "<color=#B58CE0>[Shop]</color>";
+        private const float PickRadiusMin = 0.4f;
+        private const float PickCenterLift = 0.25f;
+
+        [SerializeField] private SimulationRunner runner;
+
+        private readonly List<ItemRecord> _pool = new List<ItemRecord>(32);
+        private ShopGenerator _generator;
+        private GoldManager _gold;
+        private SimulationEngine _engine;
+        private InGameShopUI _ui;
+        private BattleUnit _current;
+        private Camera _camera;
+
+        private void Awake()
+        {
+            if (runner == null)
+            {
+                runner = GetComponent<SimulationRunner>();
+            }
+
+            _gold = GetComponent<GoldManager>();
+        }
+
+        private void OnEnable()
+        {
+            if (runner == null)
+            {
+                Debug.LogError($"{LogTag} Не найден SimulationRunner.", this);
+                return;
+            }
+
+            runner.OnEngineCreated += Attach;
+            if (runner.Engine != null)
+            {
+                Attach(runner.Engine);
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (runner != null)
+            {
+                runner.OnEngineCreated -= Attach;
+            }
+
+            Detach();
+        }
+
+        private void Attach(SimulationEngine engine)
+        {
+            Detach();
+            _engine = engine;
+            _engine.OnUnitDied += HandleUnitDied;
+            _generator?.Reset();
+            CloseShop();
+        }
+
+        private void Detach()
+        {
+            if (_engine != null)
+            {
+                _engine.OnUnitDied -= HandleUnitDied;
+                _engine = null;
+            }
+        }
+
+        private void Update()
+        {
+            if (_engine == null)
+            {
+                return;
+            }
+
+            if (_ui != null && _ui.IsOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape) || _current == null || !_current.IsAlive)
+                {
+                    CloseShop();
+                    return;
+                }
+
+                Refresh();
+            }
+
+            if (Input.GetMouseButtonDown(0))
+            {
+                TryOpenByClick();
+            }
+        }
+
+        private void HandleUnitDied(BattleUnit victim, BattleUnit killer)
+        {
+            if (_generator == null || killer == null || killer.Kind != BattleUnitKind.Hero || killer.Side == victim.Side)
+            {
+                return;
+            }
+
+            _generator.NotifyKill(killer.Id, _engine.ElapsedTime);
+            if (_ui != null && _ui.IsOpen && _current == killer)
+            {
+                _ui.SetStatus("Убийство! Предложение обновлено.");
+                Refresh();
+            }
+        }
+
+        private void TryOpenByClick()
+        {
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            {
+                return;
+            }
+
+            if (_camera == null)
+            {
+                _camera = Camera.main;
+                if (_camera == null)
+                {
+                    return;
+                }
+            }
+
+            Vector3 world = _camera.ScreenToWorldPoint(Input.mousePosition);
+            Vector2 point = new Vector2(world.x, world.y);
+            BattleUnit best = null;
+            float bestDistance = float.MaxValue;
+            IReadOnlyList<BattleUnit> all = _engine.Registry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                BattleUnit unit = all[i];
+                if (unit.Kind != BattleUnitKind.Hero || unit.Side != BattleSide.User || !unit.IsAlive)
+                {
+                    continue;
+                }
+
+                Vector2 center = unit.Position + new Vector2(0f, PickCenterLift);
+                float distance = Vector2.Distance(point, center);
+                float radius = Mathf.Max(PickRadiusMin, unit.BodyRadius * 2f);
+                if (distance <= radius && distance < bestDistance)
+                {
+                    best = unit;
+                    bestDistance = distance;
+                }
+            }
+
+            if (best != null)
+            {
+                OpenShop(best);
+            }
+        }
+
+        private void OpenShop(BattleUnit unit)
+        {
+            if (!EnsureReady())
+            {
+                return;
+            }
+
+            _current = unit;
+            _ui.SetHero(unit.Name);
+            Refresh();
+            _ui.Show();
+        }
+
+        private void CloseShop()
+        {
+            _current = null;
+            if (_ui != null && _ui.IsOpen)
+            {
+                _ui.Hide();
+            }
+        }
+
+        private void Refresh()
+        {
+            ShopOffers offers = _generator.GetOffers(_current.Id, _engine.ElapsedTime);
+            int gold = _gold.Ledger.Get(_current.Side);
+            _ui.ShowOffers(offers, gold);
+            _ui.SetGold(gold);
+            _ui.SetTimer(_generator.GetSecondsLeft(_current.Id, _engine.ElapsedTime));
+        }
+
+        private void HandleBuy(int slot)
+        {
+            if (_current == null || !_current.IsAlive)
+            {
+                return;
+            }
+
+            ShopOffers offers = _generator.GetOffers(_current.Id, _engine.ElapsedTime);
+            ItemRecord item = offers.GetItem(slot);
+            if (item == null || offers.IsSold(slot))
+            {
+                return;
+            }
+
+            if (!_gold.Ledger.TrySpend(_current.Side, item.Cost))
+            {
+                _ui.SetStatus("Не хватает золота.");
+                return;
+            }
+
+            _current.ApplyBonus(item.BonusAttack, item.BonusArmor, item.BonusHp);
+            _generator.MarkSold(_current.Id, slot);
+            _ui.SetStatus($"Куплено: {item.Name}");
+            Debug.Log($"{LogTag} {_engine.ElapsedTime:0.0} с: «{_current.Name}» купил «{item.Name}» за {item.Cost}. " +
+                      $"Теперь АТК {_current.Attack}, БРН {_current.Armor}, ЗДР {_current.CurrentHp}/{_current.MaxHp}.");
+            Refresh();
+        }
+
+        private bool EnsureReady()
+        {
+            if (_generator == null)
+            {
+                if (DatabaseManager.Instance == null)
+                {
+                    // Бой запущен напрямую (без главного меню): поднимаем менеджер БД сами.
+                    new GameObject("DatabaseManager").AddComponent<DatabaseManager>();
+                }
+
+                if (DatabaseManager.Instance == null)
+                {
+                    Debug.LogWarning($"{LogTag} DatabaseManager не найден: магазин недоступен.");
+                    return false;
+                }
+
+                new ItemRepository(DatabaseManager.Instance).TryLoadByType(ItemType.Shop, _pool);
+                if (_pool.Count == 0)
+                {
+                    Debug.LogWarning($"{LogTag} В таблице items нет предметов типа Shop.");
+                    return false;
+                }
+
+                _generator = new ShopGenerator(_pool);
+            }
+
+            if (_ui == null)
+            {
+                InGameShopUI prefab = Resources.Load<InGameShopUI>(InGameShopUI.ResourceName);
+                if (prefab != null)
+                {
+                    _ui = Instantiate(prefab, transform);
+                    _ui.name = InGameShopUI.ResourceName;
+                }
+                else
+                {
+                    Debug.LogWarning($"{LogTag} Префаб Resources/{InGameShopUI.ResourceName} не найден — окно собрано кодом. Запусти «Solutio → Собрать магазин».");
+                    _ui = InGameShopUI.BuildHierarchy();
+                    _ui.transform.SetParent(transform, false);
+                }
+
+                _ui.Bind(HandleBuy, CloseShop);
+                if (FindFirstObjectByType<EventSystem>() == null)
+                {
+                    GameObject eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+                    eventSystem.transform.SetParent(transform, false);
+                }
+            }
+
+            return true;
+        }
+    }
+}
