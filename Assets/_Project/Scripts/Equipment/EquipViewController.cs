@@ -759,6 +759,13 @@ namespace Solutio.Equipment
                 return sprite;
             }
 
+            Sprite library = HeroPortraitLibrary.Get(hero.Id);
+            if (library != null)
+            {
+                tint = Color.white;
+                return library;
+            }
+
             tint = DraftPalette.GetRoleColor(hero.Role);
             return placeholderPortrait;
         }

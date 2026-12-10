@@ -62,6 +62,11 @@ namespace Solutio.Battle
                 gameObject.AddComponent<Solutio.Items.ItemTransactionManager>();
             }
 
+            if (GetComponent<MatchEndResult>() == null)
+            {
+                gameObject.AddComponent<MatchEndResult>();
+            }
+
             if (GetComponent<Solutio.Shop.ShopManager>() == null)
             {
                 gameObject.AddComponent<Solutio.Shop.ShopManager>();

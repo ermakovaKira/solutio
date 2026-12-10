@@ -45,7 +45,8 @@ namespace Solutio.Items
         private const float RowPitch = 176f;
         private const float PortraitX = 57f;
         private const float PortraitY = 25f;
-        private const float PortraitSize = 136f;
+        private const float PortraitW = 94f;
+        private const float PortraitH = 141f;
         private const float SlotX = 210f;
         private const float SlotStep = 111f;
         private const float SlotY = 37f;
@@ -83,6 +84,7 @@ namespace Solutio.Items
         private sealed class RowView
         {
             public CanvasGroup Group;
+            public Image Portrait;
             public TMP_Text HeroName;
             public TMP_Text Info;
             public CanvasGroup SellGroup;
@@ -213,6 +215,10 @@ namespace Solutio.Items
         {
             RowView row = _rows[r];
             row.HeroName.SetText(unit.IsAlive ? unit.Name : unit.Name + " (пал)");
+
+            Sprite heroPortrait = HeroPortraitLibrary.Get(unit.HeroId);
+            row.Portrait.sprite = heroPortrait;
+            row.Portrait.color = heroPortrait != null ? Color.white : PortraitFill;
 
             if (_selected[r] >= 0 && (inventory == null || inventory.Get(_selected[r]) == null))
             {
@@ -404,9 +410,10 @@ namespace Solutio.Items
             RectTransform rowRect = NewRect($"Hero{r}", list, TopLeft, TopLeft, D(0f, top), S(ArtWidth, RowPitch));
             row.Group = rowRect.gameObject.AddComponent<CanvasGroup>();
 
-            Image portrait = NewImage($"Portrait{r}", rowRect, null, D(PortraitX, PortraitY), S(PortraitSize, PortraitSize));
+            Image portrait = NewImage($"Portrait{r}", rowRect, null, D(PortraitX, PortraitY), S(PortraitW, PortraitH));
             portrait.color = PortraitFill;
-            row.HeroName = NewText($"Name{r}", rowRect, font, 13f, TextMain, TextAlignmentOptions.Center, D(PortraitX, PortraitY + PortraitSize - 40f), S(PortraitSize, 40f));
+            row.Portrait = portrait;
+            row.HeroName = NewText($"Name{r}", rowRect, font, 13f, TextMain, TextAlignmentOptions.Center, D(PortraitX, PortraitY + PortraitH - 40f), S(PortraitW, 40f));
             row.HeroName.textWrappingMode = TextWrappingModes.Normal;
             row.HeroName.overflowMode = TextOverflowModes.Ellipsis;
 

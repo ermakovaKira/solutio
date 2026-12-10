@@ -159,7 +159,6 @@ namespace Solutio.Items
             _engine = engine;
             _engine.OnDamageDealt += HandleDamage;
             _engine.OnUnitDied += HandleUnitDied;
-            _engine.OnBattleFinished += HandleBattleFinished;
 
             _log.Clear();
             _stats.Reset();
@@ -178,7 +177,6 @@ namespace Solutio.Items
 
             _engine.OnDamageDealt -= HandleDamage;
             _engine.OnUnitDied -= HandleUnitDied;
-            _engine.OnBattleFinished -= HandleBattleFinished;
             _engine = null;
         }
 
@@ -241,11 +239,15 @@ namespace Solutio.Items
             _stats.RecordDeath(victim, killer, _engine.ElapsedTime);
         }
 
-        private void HandleBattleFinished(BattleSide winner)
+        /// <summary>
+        /// Единая транзакция сброса матча и журнала покупок в базу. Вызывает MatchEndResult при окончании боя.
+        /// Повторный вызов игнорируется. true — запись выполнена.
+        /// </summary>
+        public bool FlushMatch(BattleSide winner)
         {
             if (_flushed)
             {
-                return;
+                return LastMatchId > 0;
             }
 
             _flushed = true;
@@ -254,13 +256,13 @@ namespace Solutio.Items
             if (userId <= 0)
             {
                 Debug.LogWarning($"{LogTag} Пользователь не авторизован (бой запущен напрямую): матч не записан, покупок в буфере {_log.Count}.");
-                return;
+                return false;
             }
 
             if (DatabaseManager.Instance == null)
             {
                 Debug.LogWarning($"{LogTag} DatabaseManager не найден: матч не записан.");
-                return;
+                return false;
             }
 
             string map = session != null ? session.Map.Key : "Unknown";
@@ -280,7 +282,10 @@ namespace Solutio.Items
                 LastMatchId = matchId;
                 Debug.Log($"{LogTag} Матч записан одной транзакцией: id_match={matchId}, {record.Result}, очки {record.TotalPoints}, " +
                           $"У/С/П {record.Kills}/{record.Deaths}/{record.Assists}, операций с предметами {_log.Count}.");
+                return true;
             }
+
+            return false;
         }
     }
 }

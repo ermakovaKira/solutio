@@ -104,6 +104,9 @@ namespace Solutio.Battle
         /// <summary>Роль героя (для построек — Tank, не используется).</summary>
         public HeroRole Role { get; }
 
+        /// <summary>id героя из базы (id_hero); 0 для крипов и построек.</summary>
+        public int HeroId { get; private set; }
+
         public int Attack { get; private set; }
         public int Armor { get; private set; }
         public int MaxHp { get; private set; }
@@ -194,7 +197,7 @@ namespace Solutio.Battle
                 throw new ArgumentNullException(nameof(hero));
             }
 
-            return new BattleUnit(
+            BattleUnit unit = new BattleUnit(
                 id,
                 hero.Name,
                 BattleUnitKind.Hero,
@@ -210,6 +213,8 @@ namespace Solutio.Battle
                 Vector2.zero,
                 CreepType.Melee,
                 0);
+            unit.HeroId = hero.Id;
+            return unit;
         }
 
         /// <summary>Создаёт крипа указанного типа с множителем силы (рост по времени боя).</summary>

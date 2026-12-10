@@ -27,6 +27,10 @@ namespace Solutio.Battle
         [SerializeField] private bool enableMouseDrag = true;
 
         private Camera _camera;
+        private Vector3 _shakeOffset;
+        private float _shakeTime;
+        private float _shakeDuration;
+        private float _shakeAmplitude;
         private Rect _bounds;
         private bool _hasBounds;
         private float _targetSize;
@@ -99,8 +103,42 @@ namespace Solutio.Battle
             }
         }
 
+        /// <summary>
+        /// Тряска камеры (День 21): затухающая, на unscaledTime, поэтому работает и на паузе.
+        /// strength — доля высоты кадра (0.04 ≈ сильная), duration — секунды.
+        /// </summary>
+        public void Shake(float strength, float duration)
+        {
+            if (_camera == null)
+            {
+                _camera = GetComponent<Camera>();
+            }
+
+            _shakeAmplitude = Mathf.Max(0f, strength) * _camera.orthographicSize;
+            _shakeDuration = Mathf.Max(0.01f, duration);
+            _shakeTime = _shakeDuration;
+        }
+
+        private void ApplyShake(float deltaTime)
+        {
+            if (_shakeTime <= 0f)
+            {
+                return;
+            }
+
+            _shakeTime -= deltaTime;
+            float k = Mathf.Clamp01(_shakeTime / _shakeDuration);
+            float power = _shakeAmplitude * k * k;
+            _shakeOffset = new Vector3(Random.Range(-1f, 1f) * power, Random.Range(-1f, 1f) * power, 0f);
+            transform.position += _shakeOffset;
+        }
+
         private void LateUpdate()
         {
+            // Снимаем смещение прошлого кадра, чтобы тряска не уходила в сглаживание позиции.
+            transform.position -= _shakeOffset;
+            _shakeOffset = Vector3.zero;
+
             if (!_hasBounds)
             {
                 return;
@@ -133,6 +171,7 @@ namespace Solutio.Battle
 
             _camera.orthographicSize = size;
             transform.position = new Vector3(center.x, center.y, transform.position.z);
+            ApplyShake(deltaTime);
         }
 
         private void HandleZoom(float aspect)
