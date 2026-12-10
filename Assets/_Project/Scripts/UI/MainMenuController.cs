@@ -69,6 +69,7 @@ namespace Solutio.UI
         public event Action<UserSettings> OnSettingsChanged;
         public event Action<UserSettings> OnStartMatchRequested;
         public event Action OnLogoutRequested;
+        public event Action OnBackRequested;
 
         public bool IsVisible { get; private set; }
         public UserSettings CurrentSettings => _currentSettings;
@@ -95,14 +96,37 @@ namespace Solutio.UI
                 return;
             }
 
+            ApplyPanelSkin(difficultyOptionsRoot);
+            ApplyPanelSkin(mapOptionsRoot);
             BuildDifficultyOptions();
             BuildMapOptions();
             ConfigureFpsSlider();
 
-            logoutButton.onClick.AddListener(HandleLogoutClicked);
+            logoutButton.onClick.AddListener(HandleBackClicked);
+            TMP_Text backLabel = logoutButton.GetComponentInChildren<TMP_Text>();
+            if (backLabel != null)
+            {
+                backLabel.text = "НАЗАД";
+            }
+
             startMatchButton.onClick.AddListener(HandleStartMatchClicked);
 
             ApplyHiddenStateImmediate();
+        }
+
+        /// <summary>Боковая панель настроек матча: рамка из набора меню вместо плоской заливки.</summary>
+        private static void ApplyPanelSkin(RectTransform optionsRoot)
+        {
+            Image panel = optionsRoot.parent != null ? optionsRoot.parent.GetComponent<Image>() : null;
+            Sprite skin = Menu.MenuUi.GetSprite("Panel_Side");
+            if (panel == null || skin == null)
+            {
+                return;
+            }
+
+            panel.sprite = skin;
+            panel.type = Image.Type.Sliced;
+            panel.color = Color.white;
         }
 
         private void OnDestroy()
@@ -111,7 +135,7 @@ namespace Solutio.UI
 
             if (logoutButton != null)
             {
-                logoutButton.onClick.RemoveListener(HandleLogoutClicked);
+                logoutButton.onClick.RemoveListener(HandleBackClicked);
             }
 
             if (startMatchButton != null)
@@ -365,7 +389,15 @@ namespace Solutio.UI
             OnStartMatchRequested?.Invoke(_currentSettings);
         }
 
-        private void HandleLogoutClicked()
+        /// <summary>Кнопка «Назад»: сохраняет настройки и возвращает в меню входа в игру.</summary>
+        private void HandleBackClicked()
+        {
+            FlushSettings();
+            OnBackRequested?.Invoke();
+        }
+
+        /// <summary>Выход из аккаунта (кнопка живёт в настройках аккаунта): сохраняет настройки и оповещает подписчиков.</summary>
+        public void NotifyLogout()
         {
             FlushSettings();
             OnLogoutRequested?.Invoke();

@@ -1,5 +1,7 @@
 using DG.Tweening;
+using System.Collections;
 using Solutio.Auth;
+using Solutio.UI.Menu;
 using UnityEngine;
 using UnityEngine.Video;
 
@@ -16,6 +18,9 @@ namespace Solutio.UI
         [SerializeField] private AuthViewController authView;
         [SerializeField] private RegistrationViewController registrationView;
         [SerializeField] private MainMenuController mainMenu;
+
+        [Header("Menu Hub (создаётся автоматически, если не назначен)")]
+        [SerializeField] private MenuHub menuHub;
 
         [Header("Video Background Handoff")]
         [SerializeField] private VideoPlayer authVideoPlayer;
@@ -42,12 +47,39 @@ namespace Solutio.UI
             registrationView.OnNavigateToLoginRequested += SwitchToLogin;
             registrationView.OnRegistrationCompleted += HandleRegistrationCompleted;
             mainMenu.OnLogoutRequested += HandleLogoutRequested;
+            mainMenu.OnBackRequested += HandleSettingsBack;
+
+            if (menuHub == null)
+            {
+                menuHub = new GameObject("MenuHub", typeof(RectTransform)).AddComponent<MenuHub>();
+            }
+
+            menuHub.OnStartGameRequested += HandleStartGameRequested;
+            menuHub.OnLogoutRequested += HandleAccountLogout;
             _isInitialized = true;
 
             PrepareMenuVideo();
 
             registrationView.gameObject.SetActive(false);
             authView.ShowModal();
+            StartCoroutine(RestoreSessionNextFrame());
+        }
+
+        /// <summary>Автовход: если на устройстве сохранена сессия, форма входа пропускается.</summary>
+        private IEnumerator RestoreSessionNextFrame()
+        {
+            yield return null;
+
+            if (AuthController.Instance == null || !AuthController.Instance.TryRestoreSession(out int userId, out string userLogin))
+            {
+                yield break;
+            }
+
+            _isTransitioning = true;
+            authView.HideImmediate();
+            HandOffVideoToMenu();
+            menuHub.ShowHome();
+            _isTransitioning = false;
         }
 
         private void OnDestroy()
@@ -74,6 +106,13 @@ namespace Solutio.UI
             if (mainMenu != null)
             {
                 mainMenu.OnLogoutRequested -= HandleLogoutRequested;
+                mainMenu.OnBackRequested -= HandleSettingsBack;
+            }
+
+            if (menuHub != null)
+            {
+                menuHub.OnStartGameRequested -= HandleStartGameRequested;
+                menuHub.OnLogoutRequested -= HandleAccountLogout;
             }
         }
 
@@ -136,8 +175,30 @@ namespace Solutio.UI
         private void EnterMainMenu(int userId, string userLogin)
         {
             HandOffVideoToMenu();
-            mainMenu.Show(userId, userLogin);
+            menuHub.ShowHome();
             authView.HideModal(() => _isTransitioning = false);
+        }
+
+        #endregion
+
+        #region Hub ↔ Match Settings
+
+        private void HandleStartGameRequested()
+        {
+            menuHub.HideAll();
+            mainMenu.Show(AuthController.CurrentUserId, AuthController.CurrentUserLogin);
+        }
+
+        private void HandleSettingsBack()
+        {
+            mainMenu.Hide();
+            menuHub.ShowHome();
+        }
+
+        /// <summary>Выход из аккаунта в настройках: сохраняет настройки матча и запускает общий сценарий выхода.</summary>
+        private void HandleAccountLogout()
+        {
+            mainMenu.NotifyLogout();
         }
 
         #endregion
@@ -166,7 +227,8 @@ namespace Solutio.UI
             // Форма авторизации проявляется ПОД меню (Sort Order ниже), меню растворяется сверху
             authView.ShowModal();
             authView.ResetForNewSession(lastLogin);
-            mainMenu.Hide(() => _isTransitioning = false);
+            mainMenu.Hide();
+            menuHub.HideAll(() => _isTransitioning = false);
         }
 
         #endregion

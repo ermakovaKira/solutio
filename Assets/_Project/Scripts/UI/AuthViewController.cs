@@ -111,6 +111,21 @@ namespace Solutio.UI
             modalContainer.DOScale(1f, 0.4f).SetEase(Ease.OutBack).SetUpdate(true);
         }
 
+        /// <summary>Мгновенно скрывает форму (автовход по сохранённой сессии).</summary>
+        public void HideImmediate()
+        {
+            DOTween.Kill(rootCanvasGroup);
+            DOTween.Kill(modalContainer);
+            rootCanvasGroup.alpha = 0f;
+
+            if (backgroundBlur != null)
+            {
+                backgroundBlur.DisableBlur();
+            }
+
+            gameObject.SetActive(false);
+        }
+
         public void HideModal(Action onComplete = null)
         {
             if (backgroundBlur != null)

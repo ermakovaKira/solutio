@@ -132,6 +132,7 @@ namespace Solutio.Auth
                 userId = foundId;
                 CurrentUserId = foundId;
                 CurrentUserLogin = login.Trim();
+                SessionStore.Save(foundId);
 
                 Debug.Log($"<color=#00FF66><b>[AUTH SUCCESS]</b> Пользователь <b>{CurrentUserLogin}</b> (ID: {CurrentUserId}) успешно вошел в мир Solutio!</color>");
                 OnUserAuthenticated?.Invoke(CurrentUserId, CurrentUserLogin);
@@ -156,6 +157,54 @@ namespace Solutio.Auth
 
             CurrentUserId = -1;
             CurrentUserLogin = string.Empty;
+            SessionStore.Clear();
+        }
+
+        /// <summary>Обновляет логин активной сессии после его смены в настройках аккаунта.</summary>
+        public static void UpdateCurrentLogin(string login)
+        {
+            if (CurrentUserId > 0 && !string.IsNullOrWhiteSpace(login))
+            {
+                CurrentUserLogin = login.Trim();
+            }
+        }
+
+        /// <summary>
+        /// Восстанавливает сессию пользователя, сохранённую на устройстве (если он ещё есть в базе).
+        /// </summary>
+        public bool TryRestoreSession(out int userId, out string userLogin)
+        {
+            userId = -1;
+            userLogin = string.Empty;
+
+            if (DatabaseManager.Instance == null || !SessionStore.TryLoad(out int savedId))
+            {
+                return false;
+            }
+
+            try
+            {
+                const string query = "SELECT login FROM users WHERE id_user = @id;";
+                object result = DatabaseManager.Instance.ExecuteScalar(query, new SqliteParameter("@id", savedId));
+
+                if (result == null || result == DBNull.Value)
+                {
+                    SessionStore.Clear();
+                    return false;
+                }
+
+                userId = savedId;
+                userLogin = result.ToString();
+                CurrentUserId = userId;
+                CurrentUserLogin = userLogin;
+                OnUserAuthenticated?.Invoke(userId, userLogin);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[AuthController] Ошибка восстановления сессии: {ex.Message}");
+                return false;
+            }
         }
         #endregion
 
