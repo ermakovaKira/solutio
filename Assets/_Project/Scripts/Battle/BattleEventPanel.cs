@@ -23,9 +23,9 @@ namespace Solutio.Battle
         private const float PanelHeight = DesignHeight * K;
         private const float TopOffset = 50f;
         private const float RightOffset = 12f;
-        private const int RowCount = 5;
         private const float RowHeight = 128f;
         private const float ListTop = 497f;
+        private const float ListBottomMargin = 40f;
         private const int MaxEvents = 200;
         private const float IncomeWindow = 60f;
         private const float RefreshInterval = 0.12f;
@@ -102,16 +102,18 @@ namespace Solutio.Battle
         private Sprite _heroAiSprite;
         private Sprite _towerUserSprite;
         private Sprite _towerAiSprite;
-        private Image[] _rowIcon;
-        private Image[] _rowSwords;
-        private Image[] _rowCoin;
-        private TMP_Text[] _rowSub;
+        private readonly List<Image> _rowIcon = new List<Image>(16);
+        private readonly List<Image> _rowSwords = new List<Image>(16);
+        private readonly List<Image> _rowCoin = new List<Image>(16);
+        private readonly List<TMP_Text> _rowSub = new List<TMP_Text>(16);
+        private readonly List<TMP_Text> _rowTime = new List<TMP_Text>(16);
+        private readonly List<TMP_Text> _rowText = new List<TMP_Text>(16);
+        private readonly List<Image> _rowLine = new List<Image>(16);
+        private Solutio.UI.PanelScrollView _eventsScroll;
+        private Solutio.UI.PanelScrollView _goldScroll;
         private GameObject _eventsRoot;
         private GameObject _goldRoot;
         private TMP_Text _goldSummary;
-        private TMP_Text[] _rowTime;
-        private TMP_Text[] _rowText;
-        private Image[] _rowLine;
         private TMP_Text _emptyText;
         private bool _expanded;
         private bool _showEvents = true;
@@ -159,6 +161,8 @@ namespace Solutio.Battle
         {
             _slide?.Kill();
             _fade?.Kill();
+            _eventsScroll?.Dispose();
+            _goldScroll?.Dispose();
         }
 
         private void Update()
@@ -425,8 +429,8 @@ namespace Solutio.Battle
             _tabGold.sprite = _showEvents ? _tabIdleSprite : _tabActiveSprite;
             _tabEventsLabel.color = _showEvents ? TabTextActive : TabTextIdle;
             _tabGoldLabel.color = _showEvents ? TabTextIdle : TabTextActive;
-            _eventsRoot.SetActive(_showEvents);
-            _goldRoot.SetActive(!_showEvents);
+            _eventsScroll.Root.SetActive(_showEvents);
+            _goldScroll.Root.SetActive(!_showEvents);
 
             if (_showEvents)
             {
@@ -440,38 +444,64 @@ namespace Solutio.Battle
 
         private void RefreshRows()
         {
-            int shown = 0;
-            for (int i = _events.Count - 1; i >= 0 && shown < RowCount; i--)
+            int total = _events.Count;
+            EnsureRows(total);
+            for (int i = 0; i < _rowTime.Count; i++)
             {
-                EventRecord record = _events[i];
+                bool active = i < total;
+                _rowTime[i].gameObject.SetActive(active);
+                _rowText[i].gameObject.SetActive(active);
+                _rowSub[i].gameObject.SetActive(active);
+                _rowCoin[i].gameObject.SetActive(active && _events[total - 1 - i].HasGold);
+                _rowSwords[i].gameObject.SetActive(active);
+                _rowIcon[i].gameObject.SetActive(active);
+                _rowLine[i].gameObject.SetActive(active);
+                if (!active)
+                {
+                    continue;
+                }
+
+                EventRecord record = _events[total - 1 - i];
                 int minutes = (int)(record.Time / 60f);
                 int seconds = (int)(record.Time % 60f);
-                _rowTime[shown].SetText("{0:00}:{1:00}", minutes, seconds);
-                _rowText[shown].SetText(record.Line);
-                _rowSub[shown].SetText(record.Sub);
-                _rowCoin[shown].gameObject.SetActive(record.HasGold);
-                SetRowIcon(shown, record);
-                _rowTime[shown].gameObject.SetActive(true);
-                _rowText[shown].gameObject.SetActive(true);
-                _rowSub[shown].gameObject.SetActive(true);
-                _rowSwords[shown].gameObject.SetActive(true);
-                _rowIcon[shown].gameObject.SetActive(true);
-                _rowLine[shown].gameObject.SetActive(true);
-                shown++;
+                _rowTime[i].SetText("{0:00}:{1:00}", minutes, seconds);
+                _rowText[i].SetText(record.Line);
+                _rowSub[i].SetText(record.Sub);
+                SetRowIcon(i, record);
             }
 
-            for (int i = shown; i < RowCount; i++)
+            _eventsScroll.SetContentHeight(Mathf.Max(total * RowHeight, RowHeight) * K);
+            _emptyText.gameObject.SetActive(total == 0);
+        }
+
+        /// <summary>Создаёт недостающие строки журнала (в ScrollRect). Строки не удаляются — переиспользуются.</summary>
+        private void EnsureRows(int needed)
+        {
+            while (_rowTime.Count < needed)
             {
-                _rowTime[i].gameObject.SetActive(false);
-                _rowText[i].gameObject.SetActive(false);
-                _rowSub[i].gameObject.SetActive(false);
-                _rowCoin[i].gameObject.SetActive(false);
-                _rowSwords[i].gameObject.SetActive(false);
-                _rowIcon[i].gameObject.SetActive(false);
-                _rowLine[i].gameObject.SetActive(false);
+                BuildRow(_rowTime.Count);
             }
+        }
 
-            _emptyText.gameObject.SetActive(shown == 0);
+        private void BuildRow(int index)
+        {
+            TMP_FontAsset font = TMP_Settings.defaultFontAsset;
+            Transform root = _eventsScroll.Content.transform;
+            float y = index * RowHeight;
+            _rowSwords.Add(NewImage($"Swords{index}", root, _swordsSprite, D(112f, y + 42f), S(44f, 44f)));
+            _rowTime.Add(NewText($"Time{index}", root, font, 15f, TextDim, TextAlignmentOptions.Left, D(168f, y + 40f), S(100f, 48f)));
+            _rowIcon.Add(NewImage($"Icon{index}", root, null, D(276f, y + 10f), S(124f, 108f)));
+            _rowText.Add(NewText($"Text{index}", root, font, 17f, TextMain, TextAlignmentOptions.Left, D(425f, y + 10f), S(500f, 56f)));
+            _rowText[index].textWrappingMode = TextWrappingModes.NoWrap;
+            _rowText[index].overflowMode = TextOverflowModes.Ellipsis;
+            _rowCoin.Add(NewImage($"Coin{index}", root, _coinSprite, D(430f, y + 68f), S(54f, 44f)));
+            _rowSub.Add(NewText($"Sub{index}", root, font, 17f, TextMain, TextAlignmentOptions.Left, D(494f, y + 62f), S(440f, 56f)));
+            _rowSub[index].textWrappingMode = TextWrappingModes.NoWrap;
+            _rowSub[index].overflowMode = TextOverflowModes.Ellipsis;
+            Image line = NewImage($"Line{index}", root, null, D(90f, y + RowHeight - 3f), S(850f, 3f));
+            line.color = Separator;
+            line.raycastTarget = false;
+            _rowLine.Add(line);
         }
 
         private static string FormatGold(int value)
@@ -647,40 +677,16 @@ namespace Solutio.Battle
             _tabEvents = NewTab("TabEvents", content, font, "СОБЫТИЯ", _swordsSprite, D(100f, 388f), S(415f, 80f), out _tabEventsLabel, () => { _showEvents = true; _dirty = true; });
             _tabGold = NewTab("TabGold", content, font, "ЗОЛОТО", _coinSprite, D(520f, 388f), S(422f, 80f), out _tabGoldLabel, () => { _showEvents = false; _dirty = true; });
 
-            // Журнал.
-            _eventsRoot = NewRect("Events", content, new Vector2(0f, 1f), new Vector2(0f, 1f), D(0f, ListTop), S(DesignWidth, RowCount * RowHeight)).gameObject;
-            _rowTime = new TMP_Text[RowCount];
-            _rowText = new TMP_Text[RowCount];
-            _rowSub = new TMP_Text[RowCount];
-            _rowLine = new Image[RowCount];
-            _rowIcon = new Image[RowCount];
-            _rowSwords = new Image[RowCount];
-            _rowCoin = new Image[RowCount];
-            for (int i = 0; i < RowCount; i++)
-            {
-                float y = i * RowHeight;
-                _rowSwords[i] = NewImage($"Swords{i}", _eventsRoot.transform, _swordsSprite, D(112f, y + 42f), S(44f, 44f));
-                _rowTime[i] = NewText($"Time{i}", _eventsRoot.transform, font, 15f, TextDim, TextAlignmentOptions.Left, D(168f, y + 40f), S(100f, 48f));
-                _rowIcon[i] = NewImage($"Icon{i}", _eventsRoot.transform, null, D(276f, y + 10f), S(124f, 108f));
-                _rowText[i] = NewText($"Text{i}", _eventsRoot.transform, font, 17f, TextMain, TextAlignmentOptions.Left, D(425f, y + 10f), S(500f, 56f));
-                _rowText[i].textWrappingMode = TextWrappingModes.NoWrap;
-                _rowText[i].overflowMode = TextOverflowModes.Ellipsis;
-                _rowCoin[i] = NewImage($"Coin{i}", _eventsRoot.transform, _coinSprite, D(430f, y + 68f), S(54f, 44f));
-                _rowSub[i] = NewText($"Sub{i}", _eventsRoot.transform, font, 17f, TextMain, TextAlignmentOptions.Left, D(494f, y + 62f), S(440f, 56f));
-                _rowSub[i].textWrappingMode = TextWrappingModes.NoWrap;
-                _rowSub[i].overflowMode = TextOverflowModes.Ellipsis;
-                RectTransform line = NewRect($"Line{i}", _eventsRoot.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), D(90f, y + RowHeight - 3f), S(850f, 3f));
-                _rowLine[i] = line.gameObject.AddComponent<Image>();
-                _rowLine[i].color = Separator;
-                _rowLine[i].raycastTarget = false;
-            }
-
-            _emptyText = NewText("Empty", _eventsRoot.transform, font, 17f, TextDim, TextAlignmentOptions.Center, D(90f, 200f), S(850f, 80f));
+            // Журнал: прокручиваемый список (строки создаются по мере событий).
+            _eventsScroll = Solutio.UI.PanelScrollView.Create(content, _panel, ListTop * K, ListBottomMargin * K, RowHeight * K);
+            _eventsRoot = _eventsScroll.Content.gameObject;
+            _emptyText = NewText("Empty", _eventsScroll.Viewport, font, 17f, TextDim, TextAlignmentOptions.Center, D(90f, 120f), S(850f, 80f));
             _emptyText.SetText("Пока ничего не произошло");
 
             // Сводка золота.
-            _goldRoot = NewRect("GoldTab", content, new Vector2(0f, 1f), new Vector2(0f, 1f), D(130f, ListTop + 20f), S(780f, 600f)).gameObject;
-            _goldSummary = NewText("Summary", _goldRoot.transform, font, 17f, TextMain, TextAlignmentOptions.TopLeft, Vector2.zero, S(780f, 600f));
+            _goldScroll = Solutio.UI.PanelScrollView.Create(content, _panel, ListTop * K, ListBottomMargin * K, 640f * K);
+            _goldRoot = _goldScroll.Content.gameObject;
+            _goldSummary = NewText("Summary", _goldRoot.transform, font, 17f, TextMain, TextAlignmentOptions.TopLeft, D(130f, 20f), S(780f, 600f));
             _goldSummary.lineSpacing = 8f;
 
             SetExpanded(startExpanded, false);

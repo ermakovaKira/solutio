@@ -57,9 +57,19 @@ namespace Solutio.Battle
                 gameObject.AddComponent<GoldManager>();
             }
 
+            if (GetComponent<Solutio.Items.ItemTransactionManager>() == null)
+            {
+                gameObject.AddComponent<Solutio.Items.ItemTransactionManager>();
+            }
+
             if (GetComponent<Solutio.Shop.ShopManager>() == null)
             {
                 gameObject.AddComponent<Solutio.Shop.ShopManager>();
+            }
+
+            if (GetComponent<Solutio.Items.InventoryPanel>() == null)
+            {
+                gameObject.AddComponent<Solutio.Items.InventoryPanel>();
             }
         }
 

@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using Solutio.UI;
+using UnityEngine;
 
 namespace Solutio.Battle
 {
@@ -143,6 +144,11 @@ namespace Solutio.Battle
             }
 
             Vector2 mouse = Input.mousePosition;
+            if (UiScrollGuard.IsPointerOverScrollable(mouse, null))
+            {
+                return;
+            }
+
             Vector2 before = ScreenToWorld(mouse, _targetSize, _targetCenter, aspect);
 
             float factor = Mathf.Pow(1f - zoomStep, wheel);

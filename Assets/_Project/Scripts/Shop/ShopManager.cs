@@ -25,6 +25,7 @@ namespace Solutio.Shop
         private readonly List<ItemRecord> _pool = new List<ItemRecord>(32);
         private ShopGenerator _generator;
         private GoldManager _gold;
+        private ItemTransactionManager _transactions;
         private SimulationEngine _engine;
         private InGameShopUI _ui;
         private BattleUnit _current;
@@ -122,6 +123,17 @@ namespace Solutio.Shop
             }
         }
 
+        /// <summary>День 20. Открывает магазин для героя (пустая ячейка плашки «Инвентарь»). Только живой герой пользователя.</summary>
+        public void OpenFor(BattleUnit unit)
+        {
+            if (unit == null || _engine == null || _engine.IsFinished || !unit.IsAlive || unit.Side != BattleSide.User)
+            {
+                return;
+            }
+
+            OpenShop(unit);
+        }
+
         private void TryOpenByClick()
         {
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
@@ -212,17 +224,28 @@ namespace Solutio.Shop
                 return;
             }
 
-            if (!_gold.Ledger.TrySpend(_current.Side, item.Cost))
+            if (_transactions == null)
             {
-                _ui.SetStatus("Не хватает золота.");
+                _transactions = GetComponent<ItemTransactionManager>();
+            }
+
+            if (_transactions == null)
+            {
+                _ui.SetStatus("Инвентарь недоступен.");
                 return;
             }
 
-            _current.ApplyBonus(item.BonusAttack, item.BonusArmor, item.BonusHp);
+            ItemTxResult result = _transactions.TryBuy(_current, item, out int inventorySlot, out ItemRecord replaced);
+            if (result != ItemTxResult.Success)
+            {
+                _ui.SetStatus(result == ItemTxResult.NoGold ? "Не хватает золота." : "Покупка недоступна.");
+                return;
+            }
+
             _generator.MarkSold(_current.Id, slot);
-            _ui.SetStatus($"Куплено: {item.Name}");
+            _ui.SetStatus(replaced != null ? $"Куплено: {item.Name} (вместо «{replaced.Name}»)" : $"Куплено: {item.Name}");
             Debug.Log($"{LogTag} {_engine.ElapsedTime:0.0} с: «{_current.Name}» купил «{item.Name}» за {item.Cost}. " +
-                      $"Теперь АТК {_current.Attack}, БРН {_current.Armor}, ЗДР {_current.CurrentHp}/{_current.MaxHp}.");
+                      $"Слот {inventorySlot + 1}/{HeroInventory.SlotCount}. Теперь АТК {_current.Attack}, БРН {_current.Armor}, ЗДР {_current.CurrentHp}/{_current.MaxHp}.");
             Refresh();
         }
 

@@ -61,6 +61,19 @@ namespace Solutio.Battle
             return true;
         }
 
+        /// <summary>День 20. Возвращает золото стороне (продажа предмета).</summary>
+        public void Refund(BattleSide side, int amount)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            int index = (int)side;
+            _gold[index] += amount;
+            OnGoldChanged?.Invoke(side, _gold[index], amount);
+        }
+
         /// <summary>Начисляет награду стороне убийцы. Возвращает размер награды (0 — не начислено).</summary>
         public int Award(BattleUnit victim, BattleUnit killer)
         {
