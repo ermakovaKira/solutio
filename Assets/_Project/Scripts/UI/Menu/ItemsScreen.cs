@@ -61,7 +61,7 @@ namespace Solutio.UI.Menu
             RectTransform icon = MenuUi.NewRect(row, "Icon");
             MenuUi.Frac(icon, 0.017f, 0.14f, 0.1f, 0.86f);
             Image iconImage = MenuUi.AddImage(icon, null, Color.white);
-            iconImage.sprite = MatchEndAssets.Load("item_" + (item.Id % 14).ToString("00"));
+            iconImage.sprite = Solutio.Items.ItemIconLibrary.Get(item.Id);
             iconImage.preserveAspect = true;
             iconImage.enabled = iconImage.sprite != null;
 

@@ -78,6 +78,7 @@ namespace Solutio.Items
         private sealed class SlotView
         {
             public Image Border;
+            public Image Icon;
             public TMP_Text Name;
         }
 
@@ -236,11 +237,16 @@ namespace Solutio.Items
                     slot.Name.SetText("+");
                     slot.Name.fontSize = 28f;
                     slot.Name.color = TextDim;
+                    slot.Icon.sprite = null;
+                    slot.Icon.enabled = false;
                     continue;
                 }
 
                 slot.Border.color = selected ? SelectedBorder : GetRarityColor(item.Rarity);
-                slot.Name.SetText(item.Name);
+                Sprite itemIcon = ItemIconLibrary.Get(item.Id);
+                slot.Icon.sprite = itemIcon;
+                slot.Icon.enabled = itemIcon != null;
+                slot.Name.SetText(itemIcon != null ? string.Empty : item.Name);
                 slot.Name.fontSize = 11f;
                 slot.Name.color = TextMain;
             }
@@ -465,6 +471,13 @@ namespace Solutio.Items
             Image innerImage = inner.gameObject.AddComponent<Image>();
             innerImage.color = SlotInner;
             innerImage.raycastTarget = false;
+
+            Vector2 innerSize = S(SlotW, SlotH) - new Vector2(4f, 4f);
+            Image iconImage = NewImage("Icon", inner, null, new Vector2(innerSize.x * 0.06f, -innerSize.y * 0.06f), innerSize * 0.88f);
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            iconImage.enabled = false;
+            view.Icon = iconImage;
 
             view.Name = NewText("Name", inner, font, 11f, TextMain, TextAlignmentOptions.Center, Vector2.zero, S(SlotW, SlotH) - new Vector2(4f, 4f));
             view.Name.textWrappingMode = TextWrappingModes.Normal;

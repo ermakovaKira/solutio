@@ -146,7 +146,7 @@ namespace Solutio.Battle
                     continue;
                 }
 
-                Image icon = Place(_design, "Item" + s, MatchEndAssets.Load(ItemKey(ids[s])), sx[s], y, 48f, 48f);
+                Image icon = Place(_design, "Item" + s, Solutio.Items.ItemIconLibrary.Get(ids[s]), sx[s], y, 48f, 48f);
                 _dynamic.Add(icon.gameObject);
             }
 
@@ -172,11 +172,6 @@ namespace Solutio.Battle
                 case 2: return "portrait_blue";
                 default: return "portrait_green";
             }
-        }
-
-        private static string ItemKey(int itemId)
-        {
-            return "item_" + (itemId % 14).ToString("00");
         }
 
         private static Color RoleColor(string role)

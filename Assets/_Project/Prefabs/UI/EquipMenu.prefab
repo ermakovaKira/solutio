@@ -42631,7 +42631,67 @@ MonoBehaviour:
   attackGlyph: {fileID: 21300000, guid: f90cb4104902bd34b8433bd9c9f03344, type: 3}
   armorGlyph: {fileID: 21300000, guid: a526eb5f6905f454abb38cf91953d97d, type: 3}
   hpGlyph: {fileID: 21300000, guid: 11ef968dbbd2d4141b2e07b866583d31, type: 3}
-  itemIcons: []
+  itemIcons:
+  - itemId: 1
+    icon: {fileID: 21300000, guid: 44ec9422f6c82b44cd9cd637fbc20b90, type: 3}
+  - itemId: 2
+    icon: {fileID: 21300000, guid: 9ae35ce3018aee13fc942f96d912ad94, type: 3}
+  - itemId: 3
+    icon: {fileID: 21300000, guid: ce5c4823cc563f8f41e77757b6e98985, type: 3}
+  - itemId: 4
+    icon: {fileID: 21300000, guid: 6f1fe8240e79f224bca8d2c6c84fb3f8, type: 3}
+  - itemId: 5
+    icon: {fileID: 21300000, guid: 92919cf124ce532954232c165a7583b6, type: 3}
+  - itemId: 6
+    icon: {fileID: 21300000, guid: 2717af7a043125db39310fd26071970b, type: 3}
+  - itemId: 7
+    icon: {fileID: 21300000, guid: 7bb3bf77b642b74e39f6bb4f8c7cfe55, type: 3}
+  - itemId: 8
+    icon: {fileID: 21300000, guid: 26458e8b17d2d4892aaab7cdc9ebba05, type: 3}
+  - itemId: 9
+    icon: {fileID: 21300000, guid: 480ab2a1feb754cae0a65dac1e0b4ba0, type: 3}
+  - itemId: 10
+    icon: {fileID: 21300000, guid: abba0a8a27d3636ec8b9a9e15dc0f50e, type: 3}
+  - itemId: 11
+    icon: {fileID: 21300000, guid: d5c5db0f77f249846776b4bc23cf6aad, type: 3}
+  - itemId: 12
+    icon: {fileID: 21300000, guid: 75b4cbaaf9ac6947ada60468e0099e7c, type: 3}
+  - itemId: 13
+    icon: {fileID: 21300000, guid: 336fda9bd10614d4455f20a5b3da5ba1, type: 3}
+  - itemId: 14
+    icon: {fileID: 21300000, guid: f6dfdbb33c60da479a313d67297f7f33, type: 3}
+  - itemId: 15
+    icon: {fileID: 21300000, guid: aff7bc9f11a4abfe984eafaa702f69a5, type: 3}
+  - itemId: 16
+    icon: {fileID: 21300000, guid: dea8396687271cc802b46f6f42eb714e, type: 3}
+  - itemId: 17
+    icon: {fileID: 21300000, guid: 85781deba1507f7c433894c5c9a43d41, type: 3}
+  - itemId: 18
+    icon: {fileID: 21300000, guid: b1b498e5789a56d7d8fb0ec420126a37, type: 3}
+  - itemId: 19
+    icon: {fileID: 21300000, guid: 779b391f9d56f44599cb3bdfd57b49ac, type: 3}
+  - itemId: 20
+    icon: {fileID: 21300000, guid: f59996fca373ac87db52614b7540a940, type: 3}
+  - itemId: 21
+    icon: {fileID: 21300000, guid: 4e7c1e56df474845ab0ed54adf4cd5cb, type: 3}
+  - itemId: 22
+    icon: {fileID: 21300000, guid: 4995c9e177639fe4f5207ac036e7d43c, type: 3}
+  - itemId: 23
+    icon: {fileID: 21300000, guid: 89c4cce4edea6620a7e399867feb6b10, type: 3}
+  - itemId: 24
+    icon: {fileID: 21300000, guid: a335827fd68cb049b880f3c3a5c561cb, type: 3}
+  - itemId: 25
+    icon: {fileID: 21300000, guid: 980b09897a8362e92108b5c1b9a8d0ff, type: 3}
+  - itemId: 26
+    icon: {fileID: 21300000, guid: 34294b9ffe4e7608c5c190277fbe8a41, type: 3}
+  - itemId: 27
+    icon: {fileID: 21300000, guid: e7077f0ad7fcbd05bbe8e1bd34669f81, type: 3}
+  - itemId: 28
+    icon: {fileID: 21300000, guid: 4b07e3e045cb672f8edaa6ef6b52e253, type: 3}
+  - itemId: 29
+    icon: {fileID: 21300000, guid: 02d4e33bcea788c5c5f8df51a88a05ae, type: 3}
+  - itemId: 30
+    icon: {fileID: 21300000, guid: 540bea442f16e379890ade98bcf3e6a8, type: 3}
   statusSeconds: 2.5
   enableDetailedLogging: 1
 --- !u!1 &8125921768195267369

@@ -778,6 +778,12 @@ namespace Solutio.Equipment
                 return sprite;
             }
 
+            Sprite library = ItemIconLibrary.Get(item.Id);
+            if (library != null)
+            {
+                return library;
+            }
+
             // Тот же «вес» характеристик, что и в подписи EquipItemView.FormatMainBonus.
             float attack = item.BonusAttack * 1.5f;
             float armor = item.BonusArmor * 10f;

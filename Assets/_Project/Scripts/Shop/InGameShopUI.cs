@@ -27,7 +27,6 @@ namespace Solutio.Shop
         private const float CardWidth = 495f * K;
         private const float CardHeight = 617f * K;
         private const string ArtFolder = "Shop/";
-        private const string IconFolder = "Shop/Icons/Item_";
         private const string CoinPath = "BattlePanel/Icon_Coin";
 
         [Serializable]
@@ -155,7 +154,7 @@ namespace Solutio.Shop
         {
             if (!_iconCache.TryGetValue(itemId, out Sprite icon))
             {
-                icon = Resources.Load<Sprite>(IconFolder + itemId);
+                icon = ItemIconLibrary.Get(itemId);
                 _iconCache[itemId] = icon;
             }
 
