@@ -281,6 +281,18 @@ namespace Solutio.Items
             HeroInventory inventory = _transactions.GetInventory(unit);
             if (inventory != null && inventory.Get(slot) != null)
             {
+                if (_shop == null)
+                {
+                    _shop = GetComponent<ShopManager>();
+                }
+
+                if (_shop != null && _shop.TryConfirmReplace(unit, slot))
+                {
+                    _selected[row] = -1;
+                    _signature[row] = int.MinValue;
+                    return;
+                }
+
                 _selected[row] = _selected[row] == slot ? -1 : slot;
                 _signature[row] = int.MinValue;
                 return;
@@ -318,6 +330,15 @@ namespace Solutio.Items
             _signature[row] = int.MinValue;
         }
 
+        /// <summary>Раскрывает плашку (например, при выборе предмета для замены).</summary>
+        public void Expand()
+        {
+            if (!_expanded)
+            {
+                SetExpanded(true, true);
+            }
+        }
+
         private void SetExpanded(bool expanded, bool animate)
         {
             _expanded = expanded;
@@ -348,7 +369,7 @@ namespace Solutio.Items
 
         private void Build()
         {
-            if (FindFirstObjectByType<EventSystem>() == null)
+            if (FindAnyObjectByType<EventSystem>() == null)
             {
                 GameObject eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
                 eventSystem.transform.SetParent(transform, false);

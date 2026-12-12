@@ -119,6 +119,16 @@ namespace Solutio.Shop
 
         public void SetStatus(string message)
         {
+            if (!statusText.enableAutoSizing)
+            {
+                // Длинные сообщения («Куплено: … (вместо …)») не обрезаются: шрифт ужимается, перенос отключён.
+                statusText.textWrappingMode = TextWrappingModes.NoWrap;
+                statusText.overflowMode = TextOverflowModes.Overflow;
+                statusText.enableAutoSizing = true;
+                statusText.fontSizeMax = 18f;
+                statusText.fontSizeMin = 9f;
+            }
+
             statusText.text = message;
         }
 

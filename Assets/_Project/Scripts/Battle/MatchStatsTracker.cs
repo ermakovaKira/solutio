@@ -24,12 +24,52 @@ namespace Solutio.Battle
         internal void AddAssist() => Assists++;
     }
 
+    /// <summary>
+    /// Итоговые очки матча (чистый C#): очки за убийства × коэффициент исхода (победа 1.0, поражение 0.5)
+    /// плюс бонус за победу, всё × множитель сложности (Послушник 0.5, Страж 1, Инквизитор 1.5, Кошмар 2).
+    /// </summary>
+    public static class ScoreRules
+    {
+        public const int WinBonus = 10000;
+        public const float LossFactor = 0.5f;
+
+        public static float GetDifficultyMultiplier(Solutio.Settings.AiDifficulty difficulty)
+        {
+            switch (difficulty)
+            {
+                case Solutio.Settings.AiDifficulty.Easy:
+                    return 0.5f;
+                case Solutio.Settings.AiDifficulty.Hard:
+                    return 1.5f;
+                case Solutio.Settings.AiDifficulty.Nightmare:
+                    return 2f;
+                default:
+                    return 1f;
+            }
+        }
+
+        public static int GetFinalPoints(int killPoints, bool win, Solutio.Settings.AiDifficulty difficulty)
+        {
+            float basePoints = win ? killPoints + WinBonus : killPoints * LossFactor;
+            return (int)System.Math.Round(basePoints * GetDifficultyMultiplier(difficulty));
+        }
+    }
+
     /// <summary>Считает К/С/П и очки матча. Общие счётчики и по каждому герою.</summary>
     public sealed class MatchStatsTracker
     {
         public const float AssistWindow = 5f;
 
-        private readonly Dictionary<int, Dictionary<int, float>> _hits = new Dictionary<int, Dictionary<int, float>>(16);
+        /// <summary>Минимальная доля максимального ЗДР жертвы, нанесённая за окно, чтобы засчитать помощь.</summary>
+        public const float AssistMinShare = 0.1f;
+
+        private struct HitInfo
+        {
+            public float LastTime;
+            public int Damage;
+        }
+
+        private readonly Dictionary<int, Dictionary<int, HitInfo>> _hits = new Dictionary<int, Dictionary<int, HitInfo>>(16);
         private readonly Dictionary<int, HeroMatchStats> _heroes = new Dictionary<int, HeroMatchStats>(8);
 
         public int Kills { get; private set; }
@@ -62,8 +102,8 @@ namespace Solutio.Battle
             return stats;
         }
 
-        /// <summary>Удар: запоминаем только удары героя по герою другой стороны.</summary>
-        public void RecordDamage(BattleUnit attacker, BattleUnit target, float time)
+        /// <summary>Удар: копим урон героя по герою другой стороны в пределах окна помощи.</summary>
+        public void RecordDamage(BattleUnit attacker, BattleUnit target, int damage, float time)
         {
             if (attacker == null || target == null
                 || attacker.Kind != BattleUnitKind.Hero || target.Kind != BattleUnitKind.Hero
@@ -72,13 +112,21 @@ namespace Solutio.Battle
                 return;
             }
 
-            if (!_hits.TryGetValue(target.Id, out Dictionary<int, float> byAttacker))
+            if (!_hits.TryGetValue(target.Id, out Dictionary<int, HitInfo> byAttacker))
             {
-                byAttacker = new Dictionary<int, float>(8);
+                byAttacker = new Dictionary<int, HitInfo>(8);
                 _hits.Add(target.Id, byAttacker);
             }
 
-            byAttacker[attacker.Id] = time;
+            byAttacker.TryGetValue(attacker.Id, out HitInfo info);
+            if (time - info.LastTime > AssistWindow)
+            {
+                info.Damage = 0;
+            }
+
+            info.Damage += damage;
+            info.LastTime = time;
+            byAttacker[attacker.Id] = info;
             if (attacker.Side == BattleSide.User)
             {
                 GetOrAdd(attacker);
@@ -111,11 +159,12 @@ namespace Solutio.Battle
                         GetOrAdd(killer).AddKill();
                     }
 
-                    if (_hits.TryGetValue(victim.Id, out Dictionary<int, float> byAttacker))
+                    if (_hits.TryGetValue(victim.Id, out Dictionary<int, HitInfo> byAttacker))
                     {
-                        foreach (KeyValuePair<int, float> hit in byAttacker)
+                        float minDamage = victim.MaxHp * AssistMinShare;
+                        foreach (KeyValuePair<int, HitInfo> hit in byAttacker)
                         {
-                            if (hit.Key != killer.Id && time - hit.Value <= AssistWindow)
+                            if (hit.Key != killer.Id && time - hit.Value.LastTime <= AssistWindow && hit.Value.Damage >= minDamage)
                             {
                                 Assists++;
                                 if (_heroes.TryGetValue(hit.Key, out HeroMatchStats helper))

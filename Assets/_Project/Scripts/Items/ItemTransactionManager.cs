@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Solutio.Items
 {
     /// <summary>
-    /// День 20. Транзакции инвентаря боя: до 4 слотов на героя, покупка, замена (при полном инвентаре уходит самый дешёвый
+    /// День 20. Транзакции инвентаря боя: до 4 слотов на героя, покупка, замена (при полном инвентаре уходит предмет выбранной ячейки
     /// предмет без возврата), продажа за 50% цены. Все операции и статистика матча копятся в оперативной памяти
     /// (буфер без обращений к диску), по окончании боя пишутся в SQLite одной транзакцией (MatchRecordWriter).
     /// Добавляется SimulationRunner'ом автоматически, золото берёт у GoldManager.
@@ -25,6 +25,7 @@ namespace Solutio.Items
 
         private readonly Dictionary<int, HeroInventory> _inventories = new Dictionary<int, HeroInventory>(16);
         private readonly List<ItemTransaction> _log = new List<ItemTransaction>(LogCapacity);
+        private readonly List<ItemTransaction> _aiLog = new List<ItemTransaction>(LogCapacity);
         private readonly MatchStatsTracker _stats = new MatchStatsTracker();
         private GoldManager _gold;
         private SimulationEngine _engine;
@@ -33,8 +34,20 @@ namespace Solutio.Items
         /// <summary>Накопленный в памяти журнал покупок текущего боя.</summary>
         public IReadOnlyList<ItemTransaction> Log => _log;
 
+        /// <summary>Покупки стороны ИИ (в базу и в историю пользователя не пишутся).</summary>
+        public IReadOnlyList<ItemTransaction> AiLog => _aiLog;
+
+        /// <summary>Текущее золото стороны.</summary>
+        public int GetGold(BattleSide side)
+        {
+            return _gold != null ? _gold.Ledger.Get(side) : 0;
+        }
+
         /// <summary>Статистика матча стороны «Пользователь».</summary>
         public MatchStatsTracker Stats => _stats;
+
+        /// <summary>Итоговые очки матча с учётом исхода и сложности (после FlushMatch).</summary>
+        public int FinalPoints { get; private set; }
 
         /// <summary>Идентификатор строки match_history после записи (-1 — ещё не записано).</summary>
         public int LastMatchId { get; private set; } = -1;
@@ -83,12 +96,12 @@ namespace Solutio.Items
         /// <summary>
         /// Покупка: золото списывается, предмет кладётся в первую пустую ячейку; если все 4 заняты — вместо самого дешёвого.
         /// </summary>
-        public ItemTxResult TryBuy(BattleUnit unit, ItemRecord item, out int slot, out ItemRecord replaced)
+        public ItemTxResult TryBuy(BattleUnit unit, ItemRecord item, out int slot, out ItemRecord replaced, int replaceSlot = -1)
         {
             slot = -1;
             replaced = null;
             HeroInventory inventory = GetInventory(unit);
-            if (inventory == null || _engine == null || _gold == null || !unit.IsAlive)
+            if (inventory == null || _engine == null || _gold == null || !unit.IsAlive || _engine.IsFinished || _flushed)
             {
                 return ItemTxResult.InvalidUnit;
             }
@@ -98,27 +111,34 @@ namespace Solutio.Items
                 return ItemTxResult.InvalidItem;
             }
 
+            bool full = inventory.FindFree() < 0;
+            if (full && (replaceSlot < 0 || replaceSlot >= HeroInventory.SlotCount || inventory.Get(replaceSlot) == null))
+            {
+                return ItemTxResult.SlotRequired;
+            }
+
             if (!_gold.Ledger.TrySpend(unit.Side, item.Cost))
             {
                 return ItemTxResult.NoGold;
             }
 
             float now = _engine.ElapsedTime;
-            slot = inventory.FindFree();
-            if (slot < 0)
+            List<ItemTransaction> log = unit.Side == BattleSide.User ? _log : _aiLog;
+            slot = full ? -1 : inventory.FindFree();
+            if (full)
             {
-                slot = inventory.FindCheapest();
+                slot = replaceSlot;
                 replaced = inventory.Set(slot, item);
                 unit.ApplyBonus(-replaced.BonusAttack, -replaced.BonusArmor, -replaced.BonusHp);
-                _log.Add(new ItemTransaction(ItemAction.Sell, unit.Id, unit.Name, replaced.Id, 0, now));
+                log.Add(new ItemTransaction(ItemAction.Sell, unit.Id, unit.Name, replaced.Id, 0, now));
                 unit.ApplyBonus(item.BonusAttack, item.BonusArmor, item.BonusHp);
-                _log.Add(new ItemTransaction(ItemAction.Replace, unit.Id, unit.Name, item.Id, -item.Cost, now));
+                log.Add(new ItemTransaction(ItemAction.Replace, unit.Id, unit.Name, item.Id, -item.Cost, now));
                 return ItemTxResult.Success;
             }
 
             inventory.Set(slot, item);
             unit.ApplyBonus(item.BonusAttack, item.BonusArmor, item.BonusHp);
-            _log.Add(new ItemTransaction(ItemAction.Buy, unit.Id, unit.Name, item.Id, -item.Cost, now));
+            log.Add(new ItemTransaction(ItemAction.Buy, unit.Id, unit.Name, item.Id, -item.Cost, now));
             return ItemTxResult.Success;
         }
 
@@ -128,7 +148,7 @@ namespace Solutio.Items
             sold = null;
             refund = 0;
             HeroInventory inventory = GetInventory(unit);
-            if (inventory == null || _engine == null || _gold == null || !unit.IsAlive)
+            if (inventory == null || _engine == null || _gold == null || !unit.IsAlive || _engine.IsFinished || _flushed)
             {
                 return ItemTxResult.InvalidUnit;
             }
@@ -161,6 +181,7 @@ namespace Solutio.Items
             _engine.OnUnitDied += HandleUnitDied;
 
             _log.Clear();
+            _aiLog.Clear();
             _stats.Reset();
             _inventories.Clear();
             _flushed = false;
@@ -231,7 +252,7 @@ namespace Solutio.Items
 
         private void HandleDamage(DamageEvent hit)
         {
-            _stats.RecordDamage(hit.Attacker, hit.Target, _engine.ElapsedTime);
+            _stats.RecordDamage(hit.Attacker, hit.Target, hit.Damage, _engine.ElapsedTime);
         }
 
         private void HandleUnitDied(BattleUnit victim, BattleUnit killer)
@@ -267,12 +288,14 @@ namespace Solutio.Items
 
             string map = session != null ? session.Map.Key : "Unknown";
             string difficulty = (session != null ? session.Difficulty : MatchCatalog.DefaultDifficulty).ToString();
+            AiDifficulty parsed = session != null ? session.Difficulty : MatchCatalog.DefaultDifficulty;
+            FinalPoints = ScoreRules.GetFinalPoints(_stats.Points, winner == BattleSide.User, parsed);
             MatchRecord record = new MatchRecord(
                 userId,
                 map,
                 difficulty,
                 winner == BattleSide.User ? "Win" : "Loss",
-                _stats.Points,
+                FinalPoints,
                 _stats.Kills,
                 _stats.Deaths,
                 _stats.Assists);

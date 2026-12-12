@@ -24,9 +24,13 @@ namespace Solutio.UI.Menu
         private ScrollRect _scroll;
         private TextMeshProUGUI _empty;
         private bool _showPlayers;
+        private bool _showRecords;
+        private Button _modeButton;
+        private TextMeshProUGUI _modeLabel;
 
         private readonly List<MatchRow> _matches = new List<MatchRow>(64);
         private readonly List<PlayerRow> _players = new List<PlayerRow>(64);
+        private readonly List<RecordRow> _records = new List<RecordRow>(64);
 
         /// <summary>Выбран матч в списке: открыть историю покупок.</summary>
         public event Action<int> OnMatchSelected;
@@ -42,6 +46,15 @@ namespace Solutio.UI.Menu
             _tabPlayers = MenuUi.MakeButton(Root, "TabPlayers", "Btn_Tab", "Таблица игроков", 34f);
             L.Place((RectTransform)_tabPlayers.transform, 470f, 63f, 709f, 98f);
             _tabPlayers.onClick.AddListener(() => SelectTab(true));
+
+            _modeButton = MenuUi.MakeButton(Root, "ModeToggle", "Btn_Tab", "Рекорды", 28f);
+            L.Place((RectTransform)_modeButton.transform, 724f, 63f, 880f, 98f);
+            _modeLabel = _modeButton.GetComponentInChildren<TextMeshProUGUI>();
+            _modeButton.onClick.AddListener(() =>
+            {
+                _showRecords = !_showRecords;
+                SelectTab(true);
+            });
 
             _headerRoot = L.Add(Root, "Header", 96f, 142f, 806f, 168f);
 
@@ -67,6 +80,17 @@ namespace Solutio.UI.Menu
         private void SelectTab(bool players)
         {
             _showPlayers = players;
+            if (!players)
+            {
+                _showRecords = false;
+            }
+
+            _modeButton.gameObject.SetActive(players);
+            if (_modeLabel != null)
+            {
+                _modeLabel.text = _showRecords ? "Среднее" : "Рекорды";
+            }
+
             SetTabSprite(_tabMine, players ? "Btn_Tab" : "Btn_Tab_Active");
             SetTabSprite(_tabPlayers, players ? "Btn_Tab_Active" : "Btn_Tab");
 
@@ -74,7 +98,11 @@ namespace Solutio.UI.Menu
             MenuUi.Clear(_content);
             float rowPx = L.PxY(40f);
 
-            if (players)
+            if (players && _showRecords)
+            {
+                BuildRecords(rowPx);
+            }
+            else if (players)
             {
                 BuildPlayers(rowPx);
             }
@@ -144,6 +172,33 @@ namespace Solutio.UI.Menu
             }
 
             MenuUi.SetContentHeight(_content, _scroll, rowPx * _players.Count);
+        }
+
+        private void BuildRecords(float rowPx)
+        {
+            Header("#", 0f, 0.06f, TextAlignmentOptions.MidlineLeft);
+            Header("Игрок", 0.06f, 0.36f, TextAlignmentOptions.MidlineLeft);
+            Header("Карта", 0.36f, 0.62f, TextAlignmentOptions.MidlineLeft);
+            Header("Сложность", 0.62f, 0.8f, TextAlignmentOptions.MidlineLeft);
+            Header("Рекорд", 0.8f, 1f, TextAlignmentOptions.MidlineRight);
+
+            MatchStatsRepository.LoadRecords(DatabaseManager.Instance, _records);
+            _empty.text = _records.Count == 0 ? "Рекордов пока нет" : string.Empty;
+
+            for (int i = 0; i < _records.Count; i++)
+            {
+                RecordRow r = _records[i];
+                Color color = r.UserId == AuthController.CurrentUserId ? MenuUi.Teal : MenuUi.Light;
+                RectTransform row = MenuUi.MakeRow(_content, i, rowPx);
+                MenuUi.Cell(row, (i + 1).ToString(), 0f, 0.06f, 30f, MenuUi.Dim);
+                MenuUi.Cell(row, r.Login, 0.06f, 0.36f, 30f, color);
+                MenuUi.Cell(row, r.Map, 0.36f, 0.62f, 30f, color);
+                MenuUi.Cell(row, r.Difficulty, 0.62f, 0.8f, 30f, color);
+                MenuUi.Cell(row, r.Points.ToString(), 0.8f, 1f, 30f, MenuUi.Gold, TextAlignmentOptions.MidlineRight);
+                MenuUi.AddDivider(row);
+            }
+
+            MenuUi.SetContentHeight(_content, _scroll, rowPx * _records.Count);
         }
 
         private void Header(string text, float x0, float x1, TextAlignmentOptions align)

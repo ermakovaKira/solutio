@@ -49,6 +49,24 @@ namespace Solutio.Settings
         }
     }
 
+    public readonly struct RecordRow
+    {
+        public readonly int UserId;
+        public readonly string Login;
+        public readonly string Map;
+        public readonly string Difficulty;
+        public readonly int Points;
+
+        public RecordRow(int userId, string login, string map, string difficulty, int points)
+        {
+            UserId = userId;
+            Login = login;
+            Map = map;
+            Difficulty = difficulty;
+            Points = points;
+        }
+    }
+
     /// <summary>
     /// Чтение статистики матчей из match_history (только SELECT, типизированные параметры).
     /// </summary>
@@ -68,6 +86,38 @@ namespace Solutio.Settings
             "FROM users u JOIN match_history m ON m.id_user = u.id_user " +
             "GROUP BY u.id_user, u.login " +
             "ORDER BY avg_points DESC, wins DESC, matches DESC LIMIT @limit;";
+
+        private const string RecordsQuery =
+            "SELECT u.id_user, u.login, m.map_name, m.ai_difficulty, m.total_points " +
+            "FROM match_history m JOIN users u ON u.id_user = m.id_user " +
+            "WHERE m.id_match = (SELECT m2.id_match FROM match_history m2 WHERE m2.id_user = m.id_user " +
+            "ORDER BY m2.total_points DESC, m2.id_match ASC LIMIT 1) " +
+            "ORDER BY m.total_points DESC, m.id_match ASC LIMIT @limit;";
+
+        public static bool LoadRecords(DatabaseManager database, List<RecordRow> buffer)
+        {
+            buffer.Clear();
+            if (database == null)
+            {
+                return false;
+            }
+
+            DataTable table = database.ExecuteQuery(
+                RecordsQuery,
+                new SqliteParameter("@limit", DbType.Int32) { Value = MaxRows });
+
+            foreach (DataRow row in table.Rows)
+            {
+                buffer.Add(new RecordRow(
+                    Convert.ToInt32(row["id_user"]),
+                    Convert.ToString(row["login"]),
+                    MapName(Convert.ToString(row["map_name"])),
+                    DifficultyName(Convert.ToString(row["ai_difficulty"])),
+                    Convert.ToInt32(row["total_points"])));
+            }
+
+            return true;
+        }
 
         public static bool LoadUserMatches(DatabaseManager database, int userId, List<MatchRow> buffer)
         {

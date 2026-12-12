@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using DG.Tweening;
 using Solutio.Items;
+using Solutio.Session;
+using Solutio.Settings;
 using UnityEngine;
 
 namespace Solutio.Battle
@@ -179,7 +181,7 @@ namespace Solutio.Battle
 
             _screen.Show(
                 win,
-                stats != null ? stats.Points : 0,
+                stats != null ? ScoreRules.GetFinalPoints(stats.Points, win, SessionConfigurator.ActiveSession != null ? SessionConfigurator.ActiveSession.Difficulty : MatchCatalog.DefaultDifficulty) : 0,
                 stats != null ? stats.Kills : 0,
                 stats != null ? stats.Deaths : 0,
                 stats != null ? stats.Assists : 0,

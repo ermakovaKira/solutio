@@ -16,7 +16,8 @@ namespace Solutio.Items
         InvalidUnit = 2,
         InvalidItem = 3,
         BadSlot = 4,
-        EmptySlot = 5
+        EmptySlot = 5,
+        SlotRequired = 6
     }
 
     /// <summary>
