@@ -22,7 +22,6 @@ namespace Solutio.UI.Menu
     {
         private static readonly Layout L = new Layout(1672f, 941f);
 
-        private TextMeshProUGUI _login;
 
         public event Action OnStartGameRequested;
         public event Action<MenuDestination> OnDestinationRequested;
@@ -39,8 +38,6 @@ namespace Solutio.UI.Menu
             AddMenu("Аккаунт", MenuDestination.Account, 478f, 575f, 826f, 661f);
             AddMenu("Эффективность", MenuDestination.Efficiency, 864f, 575f, 1212f, 661f);
 
-            _login = MenuUi.Text(Root, "Login", string.Empty, 34f, MenuUi.Teal, TextAlignmentOptions.MidlineLeft);
-            L.Place(_login.rectTransform, 90f, 880f, 600f, 925f);
         }
 
         private void AddMenu(string label, MenuDestination destination, float x0, float y0, float x1, float y1)
@@ -58,7 +55,6 @@ namespace Solutio.UI.Menu
 
         protected override void OnBeforeShow()
         {
-            _login.text = AuthController.CurrentUserLogin;
         }
     }
 }
