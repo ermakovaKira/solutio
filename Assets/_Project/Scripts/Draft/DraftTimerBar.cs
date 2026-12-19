@@ -43,6 +43,8 @@ namespace Solutio.Draft
         /// <summary>true, если сейчас ход этой стороны.</summary>
         public bool IsActive { get; private set; }
 
+        private static Sprite _fillSprite;
+
         private int _lastTurnSecond = int.MinValue;
         private int _lastReserveSecond = int.MinValue;
         private bool _isReserveDraining;
@@ -225,6 +227,26 @@ namespace Solutio.Draft
             StopPreview();
         }
 
+        /// <summary>
+        /// Без спрайта Image не сжимается по fillAmount и рисуется целиком, поэтому заливке,
+        /// у которой не назначен спрайт, выдаётся белый спрайт (цвет задаёт тинт Image).
+        /// </summary>
+        private static void EnsureFillSprite(Image image)
+        {
+            if (image.sprite != null)
+            {
+                return;
+            }
+
+            if (_fillSprite == null)
+            {
+                Texture2D white = Texture2D.whiteTexture;
+                _fillSprite = Sprite.Create(white, new Rect(0f, 0f, white.width, white.height), new Vector2(0.5f, 0.5f));
+            }
+
+            image.sprite = _fillSprite;
+        }
+
         private bool Initialize()
         {
             if (_isInitialized)
@@ -243,6 +265,10 @@ namespace Solutio.Draft
                 enabled = false;
                 return false;
             }
+
+            EnsureFillSprite(turnFill);
+            EnsureFillSprite(turnFillGlow);
+            EnsureFillSprite(reserveFill);
 
             turnFill.type = Image.Type.Filled;
             turnFill.fillMethod = Image.FillMethod.Horizontal;

@@ -21,6 +21,8 @@ namespace Solutio.Equipment
         [SerializeField] private RectTransform content;
         [SerializeField] private Image selectionGlow;
         [SerializeField] private Image frame;
+        [SerializeField] private Sprite idleFrameSprite;
+        [SerializeField] private Sprite selectedFrameSprite;
         [SerializeField] private Image halo;
         [SerializeField] private Image portrait;
         [SerializeField] private Image roleStripe;
@@ -33,7 +35,7 @@ namespace Solutio.Equipment
         [SerializeField] private EquipSlotView[] slots = Array.Empty<EquipSlotView>();
 
         [Header("Animation")]
-        [SerializeField, Range(0f, 1f)] private float selectedGlowAlpha = 0.75f;
+        [SerializeField, Range(0f, 1f)] private float selectedGlowAlpha = 0.3f;
         [SerializeField, Range(0.05f, 0.6f)] private float selectDuration = 0.18f;
 
         private Tween _selectTween;
@@ -165,7 +167,15 @@ namespace Solutio.Equipment
             }
 
             IsSelected = selected;
-            frame.color = selected ? (Color)DraftPalette.SapphireGlow : (Color)DraftPalette.FrameIdle;
+            if (idleFrameSprite != null && selectedFrameSprite != null)
+            {
+                frame.sprite = selected ? selectedFrameSprite : idleFrameSprite;
+                frame.color = selected ? new Color(1f, 1f, 1f, 0.45f) : Color.white;
+            }
+            else
+            {
+                frame.color = selected ? (Color)DraftPalette.SapphireGlow : (Color)DraftPalette.FrameIdle;
+            }
 
             _selectTween?.Kill();
 

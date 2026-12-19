@@ -146,6 +146,11 @@ namespace Solutio.UI
         /// </summary>
         public void SetFieldsActive(bool isActive)
         {
+            if (!isActive)
+            {
+                ClearFeedback();
+            }
+
             if (loginInputField != null) loginInputField.gameObject.SetActive(isActive);
             if (passwordInputField != null) passwordInputField.gameObject.SetActive(isActive);
             if (submitLoginButton != null) submitLoginButton.gameObject.SetActive(isActive);
@@ -263,6 +268,18 @@ namespace Solutio.UI
             }
 
             statusFeedbackText.text = string.Empty;
+        }
+
+        /// <summary>
+        /// Очищает статус формы входа (например, при переходе в восстановление пароля).
+        /// </summary>
+        public void ClearFeedback()
+        {
+            _statusFadeTween?.Kill();
+            if (statusFeedbackText != null)
+            {
+                statusFeedbackText.text = string.Empty;
+            }
         }
 
         private void DisplayStatus(string message, Color color)

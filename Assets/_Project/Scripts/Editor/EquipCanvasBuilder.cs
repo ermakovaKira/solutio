@@ -40,19 +40,19 @@ namespace Solutio.EditorTools
         private const int StashCellCount = 10;
         private const int AiHeroCount = 5;
 
-        private const float HeroPanelWidth = 270f;
-        private const float HeroPanelHeight = 490f;
-        private const float HeroPanelStep = 290f;
-        private const float HeroAreaLeft = 60f;
-        private const float HeroAreaTop = -168f;
+        private const float HeroPanelWidth = 265f;
+        private const float HeroPanelHeight = 463f;
+        private const float HeroPanelStep = 287.5f;
+        private const float HeroAreaLeft = 85f;
+        private const float HeroAreaTop = -182f;
 
-        private const float SlotWidth = 56f;
-        private const float SlotHeight = 70f;
-        private const float SlotStep = 62f;
+        private const float SlotWidth = 50f;
+        private const float SlotHeight = 55f;
+        private const float SlotStep = 56.7f;
 
-        private const float StashCellWidth = 100f;
-        private const float StashCellHeight = 112f;
-        private const float StashCellStep = 112f;
+        private const float StashCellWidth = 98f;
+        private const float StashCellHeight = 115f;
+        private const float StashCellStep = 122.9f;
 
         private static readonly Color32 AiAccent = new Color32(0xE0, 0x45, 0x50, 0xFF);
 
@@ -230,11 +230,33 @@ namespace Solutio.EditorTools
             }
 
             Directory.CreateDirectory(EquipSpriteFolder);
+            foreach (string skinFile in Directory.GetFiles(Path.GetFullPath(EquipSpriteFolder + "/Skin"), "*.png"))
+            {
+                string skinPath = EquipSpriteFolder + "/Skin/" + Path.GetFileName(skinFile);
+                AssetDatabase.ImportAsset(skinPath, ImportAssetOptions.ForceUpdate);
+                TextureImporter skinImporter = (TextureImporter)AssetImporter.GetAtPath(skinPath);
+
+                if (skinImporter != null && skinImporter.textureType != TextureImporterType.Sprite)
+                {
+                    skinImporter.textureType = TextureImporterType.Sprite;
+                    skinImporter.spriteImportMode = SpriteImportMode.Single;
+                    skinImporter.mipmapEnabled = false;
+                    skinImporter.alphaIsTransparency = true;
+                    skinImporter.textureCompression = TextureImporterCompression.Uncompressed;
+                    skinImporter.SaveAndReimport();
+                }
+            }
+
             _swordSprite = CreateGlyph("Equip_Sword.png", SwordInside);
             _shieldSprite = CreateGlyph("Equip_Shield.png", ShieldInside);
             _heartSprite = CreateGlyph("Equip_Heart.png", HeartInside);
 
             return _swordSprite != null && _shieldSprite != null && _heartSprite != null;
+        }
+
+        private static Sprite LoadEquipSprite(string relativePath)
+        {
+            return AssetDatabase.LoadAssetAtPath<Sprite>(EquipSpriteFolder + "/" + relativePath);
         }
 
         private static Sprite LoadDraftSprite(string fileName)
@@ -418,20 +440,16 @@ namespace Solutio.EditorTools
 
         private static void BuildBackground(RectTransform rootRect)
         {
-            RenderTexture videoTexture = AssetDatabase.LoadAssetAtPath<RenderTexture>(VideoTexturePath);
-            if (videoTexture != null)
-            {
-                RectTransform videoRect = CreateRect("Bg_Video", rootRect);
-                Stretch(videoRect, 0f, 0f, 0f, 0f);
-                RawImage video = videoRect.gameObject.AddComponent<RawImage>();
-                video.texture = videoTexture;
-                video.raycastTarget = false;
-            }
+            // Очищенный макет экрана закупа (фон с нарисованными рамками, текст убран)
+            RectTransform artRect = CreateRect("Bg_Equip", rootRect);
+            Stretch(artRect, 0f, 0f, 0f, 0f);
+            Image art = AddImage(artRect, LoadEquipSprite("Skin/Bg_Equip.png"), Color.white);
+            art.raycastTarget = false;
 
             // Затемнение перехватывает клики, чтобы они не уходили в канвасы ниже
             RectTransform dimRect = CreateRect("Bg_Dim", rootRect);
             Stretch(dimRect, 0f, 0f, 0f, 0f);
-            Image dim = AddImage(dimRect, null, WithAlpha(DraftPalette.Obsidian, 0.7f));
+            Image dim = AddImage(dimRect, null, WithAlpha(DraftPalette.Obsidian, 0f));
             dim.raycastTarget = true;
 
             RectTransform vignetteRect = CreateRect("Bg_Vignette", rootRect);
@@ -458,24 +476,28 @@ namespace Solutio.EditorTools
             AddImage(glowRect, _radialSprite, WithAlpha(DraftPalette.SapphireGlow, 0.22f));
 
             TMP_Text title = CreateText("Txt_Title", header, "ПОДГОТОВКА К БИТВЕ", 40f, DraftPalette.SapphireGlow, TextAlignmentOptions.Center, true);
-            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(900f, 54f));
+            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(900f, 54f));
+
+            TMP_Text phase = CreateText("Txt_Phase", header, "ФАЗА ЗАКУПА", 20f, DraftPalette.CrimsonGlow, TextAlignmentOptions.Center, true);
+            Place(phase.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 11f), new Vector2(900f, 26f));
+            phase.characterSpacing = 6f;
             title.characterSpacing = 5f;
 
             RectTransform ornament = CreateRect("Ornament_Line", header);
-            Place(ornament, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(520f, 3f));
+            Place(ornament, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -76f), new Vector2(520f, 3f));
             AddImage(ornament, _lineSprite, WithAlpha(DraftPalette.SapphireGlow, 0.8f));
 
             RectTransform diamond = CreateRect("Ornament_Diamond", header);
-            Place(diamond, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(10f, 10f));
+            Place(diamond, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -74f), new Vector2(10f, 10f));
             diamond.pivot = new Vector2(0.5f, 0.5f);
             diamond.localRotation = Quaternion.Euler(0f, 0f, 45f);
             AddImage(diamond, null, DraftPalette.SapphireGlow);
 
             matchInfoText = CreateText("Txt_MatchInfo", header, "Страж  ·  Руины Собора", 20f, DraftPalette.TextLight, TextAlignmentOptions.Center, false);
-            Place(matchInfoText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -74f), new Vector2(900f, 30f));
+            Place(matchInfoText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(900f, 30f));
 
             progressText = CreateText("Txt_Progress", header, "Распределено 0 / 10", 18f, DraftPalette.Muted, TextAlignmentOptions.Center, false);
-            Place(progressText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(900f, 28f));
+            Place(progressText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(900f, 28f));
         }
 
         #endregion
@@ -525,12 +547,12 @@ namespace Solutio.EditorTools
 
             RectTransform bodyRect = CreateRect("Body", content);
             Stretch(bodyRect, 0f, 0f, 0f, 0f);
-            Image body = AddImage(bodyRect, _panelSprite, DraftPalette.Panel);
+            Image body = AddImage(bodyRect, _panelSprite, new Color(0f, 0f, 0f, 0f));
             body.type = Image.Type.Sliced;
             body.raycastTarget = true;
 
             RectTransform clip = CreateRect("PortraitClip", content);
-            Place(clip, top, top, new Vector2(0f, -4f), new Vector2(HeroPanelWidth - 8f, 196f));
+            Place(clip, top, top, new Vector2(0f, -4f), new Vector2(HeroPanelWidth - 8f, 230f));
             clip.gameObject.AddComponent<RectMask2D>();
 
             RectTransform haloRect = CreateRect("Halo", clip);
@@ -538,12 +560,12 @@ namespace Solutio.EditorTools
             Image halo = AddImage(haloRect, _radialSprite, WithAlpha(DraftPalette.RoleTank, 0.4f));
 
             RectTransform portraitRect = CreateRect("Portrait", clip);
-            Stretch(portraitRect, 20f, 20f, 10f, 0f);
+            Stretch(portraitRect, 0f, 0f, 0f, 0f);
             Image portrait = AddImage(portraitRect, _silhouetteSprite, DraftPalette.RoleTank);
-            portrait.preserveAspect = true;
+            portrait.preserveAspect = false;
 
             RectTransform shadeRect = CreateRect("PortraitShade", clip);
-            Place(shadeRect, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 70f), new Vector2(0.5f, 0f));
+            Place(shadeRect, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 36f), new Vector2(0.5f, 0f));
             AddImage(shadeRect, _gradientSprite, WithAlpha(DraftPalette.Panel, 1f));
 
             RectTransform stripeRect = CreateRect("RoleStripe", content);
@@ -551,33 +573,33 @@ namespace Solutio.EditorTools
             Image roleStripe = AddImage(stripeRect, _lineSprite, DraftPalette.RoleTank);
 
             TMP_Text nameText = CreateText("Txt_Name", content, "Hero", 24f, DraftPalette.TextBright, TextAlignmentOptions.Center, true);
-            Place(nameText.rectTransform, top, top, new Vector2(0f, -204f), new Vector2(HeroPanelWidth - 20f, 34f));
+            Place(nameText.rectTransform, top, top, new Vector2(0f, -223f), new Vector2(HeroPanelWidth - 20f, 34f));
             nameText.enableAutoSizing = true;
             nameText.fontSizeMin = 14f;
             nameText.fontSizeMax = 24f;
 
             TMP_Text roleText = CreateText("Txt_Role", content, "Танк", 18f, DraftPalette.RoleTank, TextAlignmentOptions.Center, true);
-            Place(roleText.rectTransform, top, top, new Vector2(0f, -238f), new Vector2(HeroPanelWidth - 20f, 26f));
+            Place(roleText.rectTransform, top, top, new Vector2(0f, -256f), new Vector2(HeroPanelWidth - 20f, 22f));
             roleText.characterSpacing = 3f;
 
             RectTransform divider = CreateRect("Divider", content);
-            Place(divider, top, top, new Vector2(0f, -270f), new Vector2(HeroPanelWidth - 40f, 2f));
+            Place(divider, top, top, new Vector2(0f, -269f), new Vector2(HeroPanelWidth - 40f, 2f));
             AddImage(divider, _lineSprite, WithAlpha(DraftPalette.FrameIdle, 1f));
 
-            TMP_Text attackText = CreateStatText("Txt_Attack", content, -280f);
-            TMP_Text armorText = CreateStatText("Txt_Armor", content, -310f);
-            TMP_Text hpText = CreateStatText("Txt_Hp", content, -340f);
+            TMP_Text attackText = CreateStatText("Txt_Attack", content, -290f);
+            TMP_Text armorText = CreateStatText("Txt_Armor", content, -314f);
+            TMP_Text hpText = CreateStatText("Txt_Hp", content, -338f);
 
             TMP_Text slotsLabel = CreateText("Txt_SlotsLabel", content, "СЛОТЫ", 14f, DraftPalette.Muted, TextAlignmentOptions.MidlineLeft, true);
-            Place(slotsLabel.rectTransform, topLeft, topLeft, new Vector2(18f, -378f), new Vector2(120f, 24f));
+            Place(slotsLabel.rectTransform, topLeft, topLeft, new Vector2(18f, -358f), new Vector2(120f, 24f));
             slotsLabel.characterSpacing = 4f;
 
             TMP_Text capacityText = CreateText("Txt_Capacity", content, "0 / 4", 16f, DraftPalette.TextLight, TextAlignmentOptions.MidlineRight, true);
-            Place(capacityText.rectTransform, topRight, topRight, new Vector2(-18f, -378f), new Vector2(120f, 24f));
+            Place(capacityText.rectTransform, topRight, topRight, new Vector2(-18f, -358f), new Vector2(120f, 24f));
 
             RectTransform slotsRow = CreateRect("Slots", content);
             float rowWidth = SlotStep * (EquipmentLoadout.SlotsPerHero - 1) + SlotWidth;
-            Place(slotsRow, top, top, new Vector2(0f, -406f), new Vector2(rowWidth, SlotHeight));
+            Place(slotsRow, top, top, new Vector2(0f, -380f), new Vector2(rowWidth, SlotHeight));
 
             EquipSlotView[] slots = new EquipSlotView[EquipmentLoadout.SlotsPerHero];
 
@@ -589,15 +611,16 @@ namespace Solutio.EditorTools
             }
 
             RectTransform frameRect = CreateRect("Frame", content);
-            Stretch(frameRect, 0f, 0f, 0f, 0f);
-            Image frame = AddImage(frameRect, _outlineSprite, DraftPalette.FrameIdle);
-            frame.type = Image.Type.Sliced;
+            Stretch(frameRect, -9f, -8f, -10f, -7f);
+            Image frame = AddImage(frameRect, LoadEquipSprite("Skin/Card_Idle.png"), Color.white);
 
             EquipHeroPanel panel = root.gameObject.AddComponent<EquipHeroPanel>();
             SerializedObject so = new SerializedObject(panel);
             SetRef(so, "content", content);
             SetRef(so, "selectionGlow", selectionGlow);
             SetRef(so, "frame", frame);
+            SetRef(so, "idleFrameSprite", LoadEquipSprite("Skin/Card_Idle.png"));
+            SetRef(so, "selectedFrameSprite", LoadEquipSprite("Skin/Card_Selected.png"));
             SetRef(so, "halo", halo);
             SetRef(so, "portrait", portrait);
             SetRef(so, "roleStripe", roleStripe);
@@ -711,31 +734,31 @@ namespace Solutio.EditorTools
         {
             Vector2 bottomLeft = Vector2.zero;
             Vector2 topLeft = new Vector2(0f, 1f);
-            float panelWidth = HeroPanelStep * (HeroCount - 1) + HeroPanelWidth;
+            float panelWidth = 1400f;
 
             RectTransform panel = CreateRect("StashPanel", parent);
-            Place(panel, bottomLeft, bottomLeft, new Vector2(HeroAreaLeft, 196f), new Vector2(panelWidth, 206f), bottomLeft);
+            Place(panel, bottomLeft, bottomLeft, new Vector2(95f, 195f), new Vector2(panelWidth, 205f), bottomLeft);
 
-            Image background = AddImage(panel, _panelSprite, WithAlpha(DraftPalette.PanelLight, 0.92f));
+            Image background = AddImage(panel, _panelSprite, new Color(0f, 0f, 0f, 0f));
             background.type = Image.Type.Sliced;
             background.raycastTarget = true;
 
             RectTransform frameRect = CreateRect("Frame", panel);
             Stretch(frameRect, 0f, 0f, 0f, 0f);
-            Image frame = AddImage(frameRect, _outlineSprite, DraftPalette.Sapphire);
+            Image frame = AddImage(frameRect, _outlineSprite, new Color(0f, 0f, 0f, 0f));
             frame.type = Image.Type.Sliced;
 
             TMP_Text title = CreateText("Txt_StashTitle", panel, "ХРАНИЛИЩЕ  ·  СТАРТОВАЯ ЭКИПИРОВКА", 20f, DraftPalette.TextLight, TextAlignmentOptions.MidlineLeft, true);
-            Place(title.rectTransform, topLeft, topLeft, new Vector2(24f, -12f), new Vector2(800f, 32f));
+            Place(title.rectTransform, topLeft, topLeft, new Vector2(48f, -14f), new Vector2(800f, 32f));
             title.characterSpacing = 3f;
 
             TMP_Text legend = CreateText("Txt_RarityLegend", panel, BuildRarityLegend(), 16f, DraftPalette.Muted, TextAlignmentOptions.MidlineRight, false);
-            Place(legend.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -12f), new Vector2(620f, 32f));
+            Place(legend.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-35f, -20f), new Vector2(620f, 32f));
             legend.richText = true;
 
             RectTransform row = CreateRect("StashCells", panel);
             float rowWidth = StashCellStep * (StashCellCount - 1) + StashCellWidth;
-            Place(row, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(rowWidth, StashCellHeight), new Vector2(0.5f, 0f));
+            Place(row, bottomLeft, bottomLeft, new Vector2(103f, 30f), new Vector2(rowWidth, StashCellHeight), bottomLeft);
 
             EquipSlotView[] cells = new EquipSlotView[StashCellCount];
 
@@ -765,43 +788,43 @@ namespace Solutio.EditorTools
         {
             Vector2 topRight = new Vector2(1f, 1f);
             Vector2 topLeft = new Vector2(0f, 1f);
-            const float panelWidth = 330f;
-            const float panelHeight = 696f;
+            const float panelWidth = 346f;
+            const float panelHeight = 655f;
 
             TMP_Text teamTitle = CreateText("Txt_AiTeam", parent, "КОМАНДА ИИ", 24f, AiAccent, TextAlignmentOptions.MidlineRight, true);
-            Place(teamTitle.rectTransform, topRight, topRight, new Vector2(-60f, -122f), new Vector2(panelWidth, 34f));
+            Place(teamTitle.rectTransform, topRight, topRight, new Vector2(-65f, -122f), new Vector2(panelWidth, 34f));
             teamTitle.characterSpacing = 4f;
 
             // Линия затухает влево: зеркалим спрайт относительно центра
             RectTransform underline = CreateRect("Underline_AiTeam", parent);
-            Place(underline, topRight, topRight, new Vector2(-60f - panelWidth * 0.5f, -157.5f), new Vector2(panelWidth, 3f), new Vector2(0.5f, 0.5f));
+            Place(underline, topRight, topRight, new Vector2(-50f - panelWidth * 0.5f, -157.5f), new Vector2(panelWidth, 3f), new Vector2(0.5f, 0.5f));
             underline.localScale = new Vector3(-1f, 1f, 1f);
             AddImage(underline, _lineFadeRightSprite, WithAlpha(AiAccent, 0.9f));
 
             RectTransform panel = CreateRect("AiPanel", parent);
-            Place(panel, topRight, topRight, new Vector2(-60f, HeroAreaTop), new Vector2(panelWidth, panelHeight));
+            Place(panel, topRight, topRight, new Vector2(-50f, HeroAreaTop), new Vector2(panelWidth, panelHeight));
 
-            Image background = AddImage(panel, _panelSprite, WithAlpha(DraftPalette.Panel, 0.92f));
+            Image background = AddImage(panel, _panelSprite, new Color(0f, 0f, 0f, 0f));
             background.type = Image.Type.Sliced;
 
             RectTransform frameRect = CreateRect("Frame", panel);
             Stretch(frameRect, 0f, 0f, 0f, 0f);
-            Image frame = AddImage(frameRect, _outlineSprite, DraftPalette.Crimson);
+            Image frame = AddImage(frameRect, _outlineSprite, new Color(0f, 0f, 0f, 0f));
             frame.type = Image.Type.Sliced;
 
             portraits = new Image[AiHeroCount];
             names = new TMP_Text[AiHeroCount];
-            const float rowStep = 112f;
+            const float rowStep = 105f;
 
             for (int i = 0; i < AiHeroCount; i++)
             {
                 RectTransform row = CreateRect($"AiHero_{i + 1}", panel);
-                Place(row, topLeft, topLeft, new Vector2(16f, -16f - i * rowStep), new Vector2(panelWidth - 32f, 100f));
+                Place(row, topLeft, topLeft, new Vector2(20f, -18f - i * rowStep), new Vector2(panelWidth - 32f, 100f));
 
                 RectTransform holder = CreateRect("PortraitHolder", row);
-                Place(holder, topLeft, topLeft, Vector2.zero, new Vector2(84f, 100f));
+                Place(holder, topLeft, topLeft, Vector2.zero, new Vector2(77f, 90f));
 
-                Image holderBackground = AddImage(holder, _panelSprite, DraftPalette.PanelLight);
+                Image holderBackground = AddImage(holder, _panelSprite, new Color(0f, 0f, 0f, 0f));
                 holderBackground.type = Image.Type.Sliced;
 
                 RectTransform portraitRect = CreateRect("Portrait", holder);
@@ -811,11 +834,11 @@ namespace Solutio.EditorTools
 
                 RectTransform holderFrame = CreateRect("Frame", holder);
                 Stretch(holderFrame, 0f, 0f, 0f, 0f);
-                Image holderFrameImage = AddImage(holderFrame, _outlineSprite, DraftPalette.Crimson);
+                Image holderFrameImage = AddImage(holderFrame, _outlineSprite, new Color(0f, 0f, 0f, 0f));
                 holderFrameImage.type = Image.Type.Sliced;
 
                 names[i] = CreateText("Txt_Name", row, "Hero", 18f, DraftPalette.TextBright, TextAlignmentOptions.MidlineLeft, true);
-                Place(names[i].rectTransform, topLeft, topLeft, new Vector2(98f, -6f), new Vector2(200f, 28f));
+                Place(names[i].rectTransform, topLeft, topLeft, new Vector2(120f, -4f), new Vector2(200f, 28f));
                 names[i].enableAutoSizing = true;
                 names[i].fontSizeMin = 12f;
                 names[i].fontSizeMax = 18f;
@@ -824,14 +847,14 @@ namespace Solutio.EditorTools
                 for (int s = 0; s < EquipmentLoadout.SlotsPerHero; s++)
                 {
                     RectTransform hidden = CreateRect($"HiddenSlot_{s + 1}", row);
-                    Place(hidden, topLeft, topLeft, new Vector2(98f + s * 48f, -44f), new Vector2(42f, 48f));
+                    Place(hidden, topLeft, topLeft, new Vector2(101f + s * 53f, -37f), new Vector2(45f, 46f));
 
-                    Image hiddenBackground = AddImage(hidden, _panelSprite, ItemRarityPalette.SlotEmpty);
+                    Image hiddenBackground = AddImage(hidden, _panelSprite, new Color(0f, 0f, 0f, 0f));
                     hiddenBackground.type = Image.Type.Sliced;
 
                     RectTransform hiddenFrame = CreateRect("Frame", hidden);
                     Stretch(hiddenFrame, 0f, 0f, 0f, 0f);
-                    Image hiddenFrameImage = AddImage(hiddenFrame, _outlineSprite, WithAlpha(DraftPalette.Crimson, 0.6f));
+                    Image hiddenFrameImage = AddImage(hiddenFrame, _outlineSprite, new Color(0f, 0f, 0f, 0f));
                     hiddenFrameImage.type = Image.Type.Sliced;
 
                     TMP_Text mark = CreateText("Txt_Hidden", hidden, "?", 22f, WithAlpha(AiAccent, 0.75f), TextAlignmentOptions.Center, true);
@@ -840,7 +863,7 @@ namespace Solutio.EditorTools
             }
 
             statusText = CreateText("Txt_AiStatus", panel, "Экипировка противника скрыта до начала боя", 16f, DraftPalette.Muted, TextAlignmentOptions.Center, false);
-            Place(statusText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(panelWidth - 30f, 54f), new Vector2(0.5f, 0f));
+            Place(statusText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(panelWidth - 30f, 54f), new Vector2(0.5f, 0f));
             statusText.textWrappingMode = TextWrappingModes.Normal;
             statusText.fontStyle = FontStyles.Italic;
         }
@@ -857,22 +880,22 @@ namespace Solutio.EditorTools
             Vector2 bottomLeft = Vector2.zero;
 
             footerHint = CreateText("Txt_FooterHint", parent, "Подсказка", 18f, DraftPalette.Muted, TextAlignmentOptions.Center, false);
-            Place(footerHint.rectTransform, bottomCenter, bottomCenter, new Vector2(-120f, 140f), new Vector2(1100f, 34f), bottomCenter);
+            Place(footerHint.rectTransform, bottomCenter, bottomCenter, new Vector2(-95f, 170f), new Vector2(1100f, 34f), bottomCenter);
 
             RectTransform battleGlowRect = CreateRect("BattleGlow", parent);
-            Place(battleGlowRect, bottomRight, bottomRight, new Vector2(-24f, 24f), new Vector2(372f, 132f), bottomRight);
+            Place(battleGlowRect, bottomRight, bottomRight, new Vector2(-34f, 62f), new Vector2(370f, 100f), bottomRight);
             Image battleGlow = AddImage(battleGlowRect, _glowSprite, WithAlpha(DraftPalette.SapphireGlow, 0.3f));
             battleGlow.type = Image.Type.Sliced;
 
-            battleButton = CreateButton("Btn_Battle", parent, bottomRight, new Vector2(-60f, 50f), new Vector2(300f, 80f),
+            battleButton = CreateButton("Btn_Battle", parent, bottomRight, new Vector2(-35f, 62f), new Vector2(345f, 90f),
                 DraftPalette.Sapphire, DraftPalette.SapphireGlow, "В БОЙ", 32f, out battleLabel);
             battleLabel.characterSpacing = 6f;
 
-            resetButton = CreateButton("Btn_Reset", parent, bottomRight, new Vector2(-390f, 58f), new Vector2(230f, 64f),
+            resetButton = CreateButton("Btn_Reset", parent, bottomRight, new Vector2(-395f, 72f), new Vector2(245f, 70f),
                 DraftPalette.PanelLight, DraftPalette.FrameIdle, "СБРОСИТЬ", 20f, out TMP_Text resetLabel);
             resetLabel.characterSpacing = 3f;
 
-            leaveButton = CreateButton("Btn_Leave", parent, bottomLeft, new Vector2(60f, 58f), new Vector2(250f, 56f),
+            leaveButton = CreateButton("Btn_Leave", parent, bottomLeft, new Vector2(58f, 69f), new Vector2(290f, 76f),
                 DraftPalette.PanelLight, DraftPalette.FrameIdle, "ПОКИНУТЬ", 18f, out TMP_Text leaveLabel);
             leaveLabel.characterSpacing = 3f;
         }
@@ -883,13 +906,12 @@ namespace Solutio.EditorTools
             RectTransform buttonRect = CreateRect(objectName, parent);
             Place(buttonRect, corner, corner, position, size, corner);
 
-            Image image = AddImage(buttonRect, _panelSprite, fill);
-            image.type = Image.Type.Sliced;
+            Image image = AddImage(buttonRect, LoadEquipSprite("Skin/" + objectName + ".png"), Color.white);
             image.raycastTarget = true;
 
             RectTransform frameRect = CreateRect("Frame", buttonRect);
             Stretch(frameRect, 0f, 0f, 0f, 0f);
-            Image frame = AddImage(frameRect, _outlineSprite, frameColor);
+            Image frame = AddImage(frameRect, _outlineSprite, new Color(0f, 0f, 0f, 0f));
             frame.type = Image.Type.Sliced;
 
             Button button = buttonRect.gameObject.AddComponent<Button>();
