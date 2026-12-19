@@ -24,6 +24,7 @@ namespace Solutio.UI.Menu
 
         public event Action OnStartGameRequested;
         public event Action OnLogoutRequested;
+        public event Action OnAccountDeleted;
 
         private void Awake()
         {
@@ -80,6 +81,7 @@ namespace Solutio.UI.Menu
             _volume.OnBack += ShowHome;
             _account.OnBack += ShowHome;
             _account.OnLogoutRequested += () => OnLogoutRequested?.Invoke();
+            _account.OnAccountDeleted += () => OnAccountDeleted?.Invoke();
 
             _efficiency.OnMatchSelected += matchId =>
             {

@@ -48,7 +48,6 @@ namespace Solutio.Settings
 
         private static void Apply()
         {
-            AudioListener.volume = SfxVolume;
             OnChanged?.Invoke();
         }
     }

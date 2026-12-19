@@ -56,6 +56,7 @@ namespace Solutio.UI
 
             menuHub.OnStartGameRequested += HandleStartGameRequested;
             menuHub.OnLogoutRequested += HandleAccountLogout;
+            menuHub.OnAccountDeleted += HandleAccountDeleted;
             _isInitialized = true;
 
             PrepareMenuVideo();
@@ -113,6 +114,7 @@ namespace Solutio.UI
             {
                 menuHub.OnStartGameRequested -= HandleStartGameRequested;
                 menuHub.OnLogoutRequested -= HandleAccountLogout;
+                menuHub.OnAccountDeleted -= HandleAccountDeleted;
             }
         }
 
@@ -199,6 +201,12 @@ namespace Solutio.UI
         private void HandleAccountLogout()
         {
             mainMenu.NotifyLogout();
+        }
+
+        /// <summary>Аккаунт удалён в настройках: общий сценарий выхода без сохранения настроек удалённого пользователя.</summary>
+        private void HandleAccountDeleted()
+        {
+            mainMenu.NotifyAccountDeleted();
         }
 
         #endregion

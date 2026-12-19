@@ -403,6 +403,13 @@ namespace Solutio.UI
             OnLogoutRequested?.Invoke();
         }
 
+        /// <summary>Аккаунт удалён: несохранённые настройки отбрасываются (пользователя в базе уже нет) и выполняется выход.</summary>
+        public void NotifyAccountDeleted()
+        {
+            _isDirty = false;
+            OnLogoutRequested?.Invoke();
+        }
+
         private void MarkDirty()
         {
             _isDirty = true;

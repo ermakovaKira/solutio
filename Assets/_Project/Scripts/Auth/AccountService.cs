@@ -173,5 +173,32 @@ namespace Solutio.Auth
             error = string.Empty;
             return true;
         }
+
+        /// <summary>Безвозвратно удаляет аккаунт и все его данные во всех таблицах.</summary>
+        public static bool TryDeleteAccount(int userId, out string error)
+        {
+            error = string.Empty;
+
+            if (userId <= 0)
+            {
+                error = "Пользователь не определён.";
+                return false;
+            }
+
+            if (DatabaseManager.Instance == null)
+            {
+                error = "База данных недоступна!";
+                return false;
+            }
+
+            if (!DatabaseManager.Instance.DeleteUserCascade(userId))
+            {
+                error = "Не удалось удалить аккаунт.";
+                return false;
+            }
+
+            Debug.Log($"<color=#307082><b>[AUTH]</b></color> Аккаунт ID {userId} удалён вместе с историей матчей, покупками и настройками.");
+            return true;
+        }
     }
 }

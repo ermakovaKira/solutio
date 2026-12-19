@@ -107,6 +107,58 @@ namespace Solutio.Database
         }
 
         /// <summary>
+        /// Полностью удаляет пользователя и все связанные данные одной транзакцией:
+        /// match_purchases, match_history, user_settings, users (внешние ключи включены, каскад страхуется явными DELETE).
+        /// При любой ошибке транзакция откатывается. Возвращает true, если запись users удалена.
+        /// </summary>
+        public bool DeleteUserCascade(int userId)
+        {
+            try
+            {
+                using (SqliteConnection connection = GetOpenConnection())
+                using (SqliteTransaction transaction = connection.BeginTransaction())
+                {
+                    string[] queries =
+                    {
+                        "DELETE FROM match_purchases WHERE id_user = @id;",
+                        "DELETE FROM match_history WHERE id_user = @id;",
+                        "DELETE FROM user_settings WHERE id_user = @id;"
+                    };
+
+                    for (int i = 0; i < queries.Length; i++)
+                    {
+                        using (SqliteCommand command = new SqliteCommand(queries[i], connection, transaction))
+                        {
+                            command.Parameters.Add(new SqliteParameter("@id", DbType.Int32) { Value = userId });
+                            command.ExecuteNonQuery();
+                        }
+                    }
+
+                    int deletedUsers;
+                    using (SqliteCommand command = new SqliteCommand("DELETE FROM users WHERE id_user = @id;", connection, transaction))
+                    {
+                        command.Parameters.Add(new SqliteParameter("@id", DbType.Int32) { Value = userId });
+                        deletedUsers = command.ExecuteNonQuery();
+                    }
+
+                    if (deletedUsers != 1)
+                    {
+                        transaction.Rollback();
+                        return false;
+                    }
+
+                    transaction.Commit();
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[DatabaseManager] Ошибка DeleteUserCascade: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Выполняет параметризированный запрос и возвращает единичное скалярное значение (COUNT, MAX, ID).
         /// </summary>
         public object ExecuteScalar(string query, params SqliteParameter[] parameters)

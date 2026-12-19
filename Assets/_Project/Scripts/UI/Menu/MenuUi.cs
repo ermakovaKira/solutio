@@ -64,7 +64,7 @@ namespace Solutio.UI.Menu
         private static readonly Dictionary<string, int> Borders = new Dictionary<string, int>
         {
             { "Btn_Teal", 16 }, { "Btn_Dark", 16 }, { "Btn_Teal_S", 16 }, { "Btn_Teal_S2", 16 },
-            { "Btn_Red", 18 }, { "Btn_Back", 24 }, { "Btn_Tab", 22 }, { "Btn_Tab_Active", 22 },
+            { "Btn_Red", 18 }, { "Btn_Purple", 18 }, { "Btn_Back", 24 }, { "Btn_Tab", 22 }, { "Btn_Tab_Active", 22 },
             { "Btn_Arrow", 16 }, { "Input_Field", 14 }, { "Panel_Side", 56 }, { "Slider_Track", 10 }, { "Slider_Fill", 10 }
         };
 
