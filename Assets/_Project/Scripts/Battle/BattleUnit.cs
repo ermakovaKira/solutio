@@ -139,6 +139,21 @@ namespace Solutio.Battle
         /// <summary>Текущая цель атаки (null — целей нет).</summary>
         public BattleUnit CurrentTarget { get; set; }
 
+        /// <summary>Боевые эффекты единицы: щит, вампиризм, отражение.</summary>
+        public UnitEffects Effects { get; } = new UnitEffects();
+
+        /// <summary>Пассив героя (для крипов и построек — пустой).</summary>
+        public PassiveSpec Passive { get; private set; } = new PassiveSpec();
+
+        /// <summary>Эффекты предметов героя (с учётом синергии по фракции). Пусто для крипов и построек.</summary>
+        public System.Collections.Generic.List<ItemSpec> ItemSpecs { get; } = new System.Collections.Generic.List<ItemSpec>(4);
+
+        /// <summary>Базовая АТК без предметов (для лимита 25% эффектов).</summary>
+        public int BaseAttack { get; private set; }
+
+        /// <summary>Фракция героя (Навь, Нежить, Лес, Стихия, Явь); у крипов и построек пусто.</summary>
+        public string Faction { get; private set; } = string.Empty;
+
         private BattleUnit(
             int id,
             string name,
@@ -190,7 +205,7 @@ namespace Solutio.Battle
         }
 
         /// <summary>Создаёт героя по записи из базы и итоговым характеристикам с предметами.</summary>
-        public static BattleUnit CreateHero(int id, HeroRecord hero, HeroCombatStats stats, BattleSide side, LaneId lane)
+        public static BattleUnit CreateHero(int id, HeroRecord hero, HeroCombatStats stats, BattleSide side, LaneId lane, System.Collections.Generic.IReadOnlyList<Solutio.Items.ItemRecord> items = null)
         {
             if (hero == null)
             {
@@ -214,6 +229,10 @@ namespace Solutio.Battle
                 CreepType.Melee,
                 0);
             unit.HeroId = hero.Id;
+            unit.Passive = EffectCatalog.GetHeroPassive(hero.Name);
+            unit.Faction = EffectCatalog.GetFaction(hero.Name);
+            unit.BaseAttack = hero.BaseAttack;
+            unit.ItemSpecs.AddRange(ItemEffectCatalog.Build(items, unit.Faction));
             return unit;
         }
 

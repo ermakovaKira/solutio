@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Solutio.Battle
 {
@@ -95,7 +95,7 @@ namespace Solutio.Battle
                 throw new ArgumentNullException(nameof(target));
             }
 
-            int damage = CalculateDamage(attacker.Attack, target.Armor);
+            int damage = CalculateDamage(attacker.Attack, target.Armor + target.Effects.ArmorBonus);
             if (attacker.Kind == BattleUnitKind.Creep && attacker.CreepKind == CreepType.Siege && target.IsStructure)
             {
                 damage = (int)Math.Round(damage * WaveRules.SiegeStructureMultiplier, MidpointRounding.AwayFromZero);

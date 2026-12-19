@@ -284,7 +284,7 @@ namespace Solutio.Battle
                 float distance = startDistance + slot * laneSpacing;
                 float lateral = (slot % 2 == 0 ? 1f : -1f) * lateralSpacing * ((slot + 1) / 2);
 
-                BattleUnit unit = BattleUnit.CreateHero(_registry.NextId(), loadout.Hero, loadout.Stats, side, path.Lane);
+                BattleUnit unit = BattleUnit.CreateHero(_registry.NextId(), loadout.Hero, loadout.Stats, side, path.Lane, loadout.Slots);
                 Vector2 start = route.Evaluate(distance);
                 HeroAnimatorView view = Instantiate(ResolvePrefab(loadout.Hero.Name), new Vector3(start.x, start.y, 0f), Quaternion.identity, unitsRoot);
                 view.name = $"Hero_{side}_{path.Lane}_{loadout.Hero.Name}";

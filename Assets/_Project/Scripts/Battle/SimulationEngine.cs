@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Solutio.Battle
@@ -43,6 +43,8 @@ namespace Solutio.Battle
         private readonly int[] _initialSecondTowers = new int[2];
         private readonly Dictionary<int, float> _lastCombat = new Dictionary<int, float>(16);
         private readonly Dictionary<int, float> _regenRemainder = new Dictionary<int, float>(16);
+        private readonly EffectRunner _effects;
+        private readonly ItemEffectRunner _items;
 
         /// <summary>Реестр единиц, над которым идёт расчёт.</summary>
         public UnitRegistry Registry => _registry;
@@ -83,9 +85,11 @@ namespace Solutio.Battle
         /// <summary>Бой окончен. Аргумент — победившая сторона.</summary>
         public event Action<BattleSide> OnBattleFinished;
 
-        public SimulationEngine(UnitRegistry registry)
+        public SimulationEngine(UnitRegistry registry, int randomSeed = 1)
         {
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+            _effects = new EffectRunner(registry, new Random(randomSeed));
+            _items = new ItemEffectRunner(registry, new Random(randomSeed + 1));
             int capacity = Math.Max(registry.Count, 16);
             _cooldowns = new Dictionary<int, float>(capacity);
             _attackers = new List<BattleUnit>(capacity);
@@ -95,6 +99,8 @@ namespace Solutio.Battle
             _respawnTimers = new List<float>(10);
             CountInitialSecondTowers();
             UpdateTierLocks();
+            _items.ApplyBattleStart();
+            _effects.ApplyBattleStart();
         }
 
         /// <summary>
@@ -111,6 +117,7 @@ namespace Solutio.Battle
             ElapsedTime += deltaTime;
             ProcessRespawns(deltaTime);
             ProcessRegeneration(deltaTime);
+            ProcessEffectTimers(deltaTime);
 
             // Снимок списка: реестр меняется при удалении выбывших, обход по нему напрямую небезопасен.
             _attackers.Clear();
@@ -123,7 +130,7 @@ namespace Solutio.Battle
             for (int i = 0; i < _attackers.Count; i++)
             {
                 BattleUnit attacker = _attackers[i];
-                if (!attacker.IsAlive)
+                if (!attacker.IsAlive || attacker.Effects.IsStunned)
                 {
                     continue;
                 }
@@ -167,7 +174,7 @@ namespace Solutio.Battle
                 }
 
                 ApplyHit(attacker, target);
-                _cooldowns[attacker.Id] = cooldown + DamageRules.GetAttackInterval(attacker);
+                _cooldowns[attacker.Id] = cooldown + DamageRules.GetAttackInterval(attacker) * _effects.GetAttackIntervalScale(attacker) * _items.GetAttackIntervalMultiplier(attacker);
 
                 if (IsFinished)
                 {
@@ -371,23 +378,90 @@ namespace Solutio.Battle
                 damage = (int)Math.Round(damage * DamageRules.GetStructurePressure(ElapsedTime), MidpointRounding.AwayFromZero);
             }
 
-            DealDamage(attacker, target, damage);
+            // Прибавки атакующего (бонусы керри). Затем пассив цели: уклонение, снижение урона. 0 — удар не прошёл.
+            damage = _effects.ModifyOutgoing(attacker, target, damage);
+            damage = _items.ModifyOutgoing(attacker, target, damage);
+            damage = _effects.ModifyIncomingHit(target, damage);
+            damage = _items.ModifyIncoming(target, damage);
+            if (damage <= 0)
+            {
+                return;
+            }
+
+            int dealt = DealDamage(attacker, target, damage);
+            _effects.OnHitLanded(attacker, target);
+            _items.OnHitLanded(attacker, target);
+
+            // Дополнительный удар по другому врагу (Соловей-Разбойник).
+            if (dealt > 0 && _effects.TryBonusStrike(attacker, target, dealt, out BattleUnit extraVictim, out int extraDamage) && extraVictim.IsAlive)
+            {
+                DealDamage(attacker, extraVictim, extraDamage);
+            }
+
+            // Вампиризм атакующего: доля нанесённого урона возвращается ЗДР, не выше максимума.
+            if (dealt > 0 && attacker.IsAlive)
+            {
+                int heal = (int)Math.Floor(dealt * _effects.GetLifesteal(attacker) + 1e-4f);
+                if (heal > 0)
+                {
+                    attacker.SetHp(attacker.CurrentHp + heal);
+                }
+            }
+
+            // Отражение цели: часть урона уходит атакующему. Отражённый удар сам не отражается.
+            if (dealt > 0 && target.IsAlive && attacker.IsAlive)
+            {
+                int back = _effects.ReflectDamage(target, dealt);
+                if (back > 0)
+                {
+                    DealDamage(target, attacker, back);
+                }
+            }
+
+            // Ответный удар цели (Змей Горыныч): по случайному врагу, раз в интервал, с шансом.
+            if (target.IsAlive && _effects.TryRetaliate(target, out BattleUnit victim, out int retaliation))
+            {
+                DealDamage(target, victim, retaliation);
+            }
         }
 
-        private void DealDamage(BattleUnit attacker, BattleUnit target, int damage)
+        /// <summary>
+        /// Наносит урон модели. Сначала его поглощает щит цели. Возвращает ЗДР, реально снятое с цели.
+        /// Если цель возрождается (Кощей), смерть отменяется.
+        /// </summary>
+        private int DealDamage(BattleUnit attacker, BattleUnit target, int damage)
         {
+            int incoming = target.Effects.Absorb(damage);
+            if (damage > 0)
+            {
+                target.Effects.MarkDamaged();
+            }
+
             int hpBefore = target.CurrentHp;
             MarkCombat(attacker);
             MarkCombat(target);
-            target.SetHp(hpBefore - damage);
+            int newHp = hpBefore - incoming;
+            if (newHp <= 0 && target.Effects.HpFloorTimeLeft > 0f)
+            {
+                newHp = 1;
+            }
+
+            target.SetHp(newHp);
             int hpAfter = target.CurrentHp;
+
+            if (hpAfter <= 0 && (_effects.TryReviveOnDeath(target) || _items.TryCheatDeath(target)))
+            {
+                hpAfter = target.CurrentHp;
+            }
+
+            int lost = hpBefore - hpAfter > 0 ? hpBefore - hpAfter : 0;
             TotalHits++;
 
-            OnDamageDealt?.Invoke(new DamageEvent(attacker, target, hpBefore - hpAfter, hpBefore, hpAfter));
+            OnDamageDealt?.Invoke(new DamageEvent(attacker, target, lost, hpBefore, hpAfter));
 
             if (hpAfter > 0)
             {
-                return;
+                return lost;
             }
 
             // Смерть фиксируется в модели сразу: IsAlive = false, свой прицел сброшен в SetHp.
@@ -398,6 +472,24 @@ namespace Solutio.Battle
             {
                 IsFinished = true;
                 Winner = target.Side == BattleSide.User ? BattleSide.Ai : BattleSide.User;
+            }
+
+            return lost;
+        }
+
+        private void ProcessEffectTimers(float deltaTime)
+        {
+            // Порядок важен: пассивы сбрасывают и пересчитывают ауры, предметы добавляют свои поверх.
+            _effects.Tick(deltaTime, EffectDamage);
+            _items.Tick(deltaTime);
+        }
+
+        /// <summary>Урон от эффекта (горение, кровь, периодические). Не отражается и не даёт вампиризма.</summary>
+        private void EffectDamage(BattleUnit source, BattleUnit target, int damage)
+        {
+            if (target.IsAlive && source.IsAlive)
+            {
+                DealDamage(source, target, damage);
             }
         }
 
@@ -413,6 +505,9 @@ namespace Solutio.Battle
 
                 _cooldowns.Remove(unit.Id);
                 TotalDeaths++;
+                _effects.OnKill(_killers[i]);
+                _items.OnKill(_killers[i]);
+                _effects.OnUnitDeath(unit);
                 OnUnitDied?.Invoke(unit, _killers[i]);
 
                 // Герои воскресают, постройки — нет. После конца боя очередь не пополняется.

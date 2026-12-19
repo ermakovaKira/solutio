@@ -200,7 +200,7 @@ namespace Solutio.Battle
             IsMoving = _retreating ? _distance > 0f : (target == null && !reachedEnd && !_holding);
             if (IsMoving)
             {
-                float multiplier = MovementSpeedRules.GetSpeedMultiplier(_unit.Position, _context.Zones, _context.Modifiers);
+                float multiplier = MovementSpeedRules.GetSpeedMultiplier(_unit.Position, _context.Zones, _context.Modifiers) * _unit.Effects.MoveSpeedScale;
                 float step = _unit.MoveSpeed * multiplier * deltaTime;
                 _distance = _retreating
                     ? Mathf.Max(_distance - step * RetreatSpeedBonus, 0f)
