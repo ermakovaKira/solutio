@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using DG.Tweening;
+using Solutio.Battle;
 using Solutio.Draft;
 using Solutio.Heroes;
 using Solutio.Items;
@@ -49,6 +50,7 @@ namespace Solutio.Equipment
 
         [Header("User Team")]
         [SerializeField] private EquipHeroPanel[] heroPanels = Array.Empty<EquipHeroPanel>();
+        [SerializeField] private MapProfileLibrary mapLibrary;
 
         [Header("Stash")]
         [SerializeField] private EquipSlotView[] stashSlots = Array.Empty<EquipSlotView>();
@@ -159,6 +161,7 @@ namespace Solutio.Equipment
             for (int i = 0; i < heroPanels.Length; i++)
             {
                 heroPanels[i].OnClicked += HandleHeroPanelClicked;
+                heroPanels[i].OnLaneChosen += HandleLaneChosen;
             }
 
             _isSubscribed = true;
@@ -177,6 +180,7 @@ namespace Solutio.Equipment
                     if (heroPanels[i] != null)
                     {
                         heroPanels[i].OnClicked -= HandleHeroPanelClicked;
+                        heroPanels[i].OnLaneChosen -= HandleLaneChosen;
                     }
                 }
             }
@@ -234,6 +238,7 @@ namespace Solutio.Equipment
 
             CancelDrag();
             BindHeroes();
+            ApplyLaneAvailability(config.Map.Key);
             BindStash();
             BindAiTeam(aiTeam);
             SelectHero(0);
@@ -318,6 +323,8 @@ namespace Solutio.Equipment
 
                 panel.SetStats(_loadout.GetStats(h));
                 panel.SetCapacity(_loadout.CountEquipped(h), EquipmentLoadout.SlotsPerHero);
+                panel.SetLane(_loadout.GetPreferredLane(h));
+                panel.SetLaneInteractable(!_loadout.IsLocked);
             }
 
             IReadOnlyList<ItemRecord> stash = _loadout.Stash;
@@ -829,6 +836,39 @@ namespace Solutio.Equipment
             if (IsVisible && !_isDragging && panel != null && panel.HeroIndex >= 0)
             {
                 SelectHero(panel.HeroIndex);
+            }
+        }
+
+        /// <summary>«Мид-2» доступна только на картах с развилкой (есть линия MidAlt).</summary>
+        private void ApplyLaneAvailability(string mapKey)
+        {
+            bool hasFork = mapLibrary != null
+                && mapLibrary.TryGet(mapKey, out MapProfile profile)
+                && profile.TryGetLane(LaneId.MidAlt, out _);
+
+            for (int i = 0; i < heroPanels.Length; i++)
+            {
+                if (heroPanels[i] != null)
+                {
+                    heroPanels[i].SetMidAltAvailable(hasFork);
+                }
+            }
+        }
+
+        private void HandleLaneChosen(EquipHeroPanel panel, LaneId? lane)
+        {
+            if (!IsVisible || _isDragging || panel == null || panel.HeroIndex < 0 || _loadout == null)
+            {
+                return;
+            }
+
+            if (_loadout.SetPreferredLane(panel.HeroIndex, lane))
+            {
+                Refresh();
+            }
+            else
+            {
+                ShowStatus("Линии уже зафиксированы", true);
             }
         }
 

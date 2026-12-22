@@ -85,6 +85,8 @@ namespace Solutio.UI
 
         private void Awake()
         {
+            Solutio.Audio.MusicManager.Instance.PlayTrack(Solutio.Audio.AudioPaths.MusicMenu);
+
             if (rootCanvasGroup == null)
             {
                 rootCanvasGroup = GetComponent<CanvasGroup>();

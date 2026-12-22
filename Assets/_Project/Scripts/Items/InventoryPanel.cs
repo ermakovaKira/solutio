@@ -3,6 +3,7 @@ using DG.Tweening;
 using Solutio.Battle;
 using Solutio.Heroes;
 using Solutio.Shop;
+using Solutio.UI.Effects;
 using Solutio.UI;
 using TMPro;
 using UnityEngine;
@@ -80,6 +81,7 @@ namespace Solutio.Items
             public Image Border;
             public Image Icon;
             public TMP_Text Name;
+            public EffectHintSource Hint;
         }
 
         private sealed class RowView
@@ -233,6 +235,7 @@ namespace Solutio.Items
                 bool selected = _selected[r] == s;
                 if (item == null)
                 {
+                    slot.Hint.Clear();
                     slot.Border.color = EmptyBorder;
                     slot.Name.SetText("+");
                     slot.Name.fontSize = 28f;
@@ -242,6 +245,7 @@ namespace Solutio.Items
                     continue;
                 }
 
+                slot.Hint.SetEffect(item.EffectTitle, item.EffectDescription);
                 slot.Border.color = selected ? SelectedBorder : GetRarityColor(item.Rarity);
                 Sprite itemIcon = ItemIconLibrary.Get(item.Id);
                 slot.Icon.sprite = itemIcon;
@@ -319,12 +323,17 @@ namespace Solutio.Items
         {
             BattleUnit unit = _units[row];
             int slot = _selected[row];
-            if (unit == null || _transactions == null || slot < 0)
+            if (unit == null || _transactions == null || slot < 0 || MatchPauseMenu.IsOpen)
             {
                 return;
             }
 
             ItemTxResult result = _transactions.TrySell(unit, slot, out ItemRecord sold, out int refund);
+            if (result == ItemTxResult.Success)
+            {
+                Solutio.Audio.SfxPlayer.Play(Solutio.Audio.AudioPaths.SfxCoinDrop);
+            }
+
             _status.SetText(result == ItemTxResult.Success ? $"Продано: {sold.Name} (+{refund} зол.)" : "Продать не удалось");
             _selected[row] = -1;
             _signature[row] = int.MinValue;
@@ -482,6 +491,7 @@ namespace Solutio.Items
             SlotView view = new SlotView();
             view.Border = borderRect.gameObject.AddComponent<Image>();
             view.Border.color = EmptyBorder;
+            view.Hint = EffectHintSource.Attach(borderRect.gameObject);
             Button button = borderRect.gameObject.AddComponent<Button>();
             button.targetGraphic = view.Border;
             int capturedRow = row;

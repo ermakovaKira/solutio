@@ -1,5 +1,6 @@
 ﻿using System;
 using DG.Tweening;
+using Solutio.Battle;
 using Solutio.Draft;
 using Solutio.Heroes;
 using TMPro;
@@ -34,6 +35,11 @@ namespace Solutio.Equipment
         [SerializeField] private TMP_Text capacityText;
         [SerializeField] private EquipSlotView[] slots = Array.Empty<EquipSlotView>();
 
+        [Header("Lane")]
+        [Tooltip("Кнопки линии по порядку: Авто, Верх, Мид, Низ, Мид-2 (LaneOptions).")]
+        [SerializeField] private Button[] laneButtons = Array.Empty<Button>();
+        [SerializeField] private TMP_Text[] laneLabels = Array.Empty<TMP_Text>();
+
         [Header("Animation")]
         [SerializeField, Range(0f, 1f)] private float selectedGlowAlpha = 0.3f;
         [SerializeField, Range(0.05f, 0.6f)] private float selectDuration = 0.18f;
@@ -46,8 +52,17 @@ namespace Solutio.Equipment
         private bool _hasStats;
         private bool _isInitialized;
 
+        /// <summary>Порядок кнопок линии; null — авто-раскладка.</summary>
+        public static readonly LaneId?[] LaneOptions = { null, LaneId.Top, LaneId.Mid, LaneId.Bot, LaneId.MidAlt };
+
         /// <summary>Клик по колонке (выбор героя для быстрой экипировки).</summary>
         public event Action<EquipHeroPanel> OnClicked;
+
+        /// <summary>Выбрана кнопка линии (null — авто).</summary>
+        public event Action<EquipHeroPanel, LaneId?> OnLaneChosen;
+
+        private LaneId? _lane;
+        private static readonly Color SelectedLaneFill = new Color32(0x1F, 0x4E, 0x63, 0xFF);
 
         /// <summary>Индекс героя в команде.</summary>
         public int HeroIndex { get; private set; } = -1;
@@ -195,6 +210,62 @@ namespace Solutio.Equipment
                 .Owned(gameObject);
         }
 
+        /// <summary>Подсвечивает выбранную линию героя.</summary>
+        public void SetLane(LaneId? lane)
+        {
+            if (!Initialize())
+            {
+                return;
+            }
+
+            _lane = lane;
+
+            for (int i = 0; i < laneButtons.Length && i < LaneOptions.Length; i++)
+            {
+                bool selected = LaneOptions[i] == lane;
+                laneLabels[i].color = selected ? (Color)DraftPalette.TextBright : (Color)DraftPalette.TextLight;
+                laneButtons[i].image.color = selected ? SelectedLaneFill : (Color)DraftPalette.Panel;
+            }
+        }
+
+        /// <summary>Показывает кнопку «Мид-2» только на картах с развилкой мида.</summary>
+        public void SetMidAltAvailable(bool available)
+        {
+            if (!Initialize())
+            {
+                return;
+            }
+
+            int index = Array.IndexOf(LaneOptions, LaneId.MidAlt);
+            laneButtons[index].gameObject.SetActive(available);
+        }
+
+        /// <summary>Блокирует выбор линии после фиксации экипировки.</summary>
+        public void SetLaneInteractable(bool interactable)
+        {
+            if (!Initialize())
+            {
+                return;
+            }
+
+            for (int i = 0; i < laneButtons.Length; i++)
+            {
+                laneButtons[i].interactable = interactable;
+            }
+        }
+
+        private void OnLaneButtonClicked(int index)
+        {
+            LaneId? lane = LaneOptions[index];
+
+            if (lane == _lane)
+            {
+                return;
+            }
+
+            OnLaneChosen?.Invoke(this, lane);
+        }
+
         public void OnPointerClick(PointerEventData eventData)
         {
             if (eventData.button == PointerEventData.InputButton.Left)
@@ -252,6 +323,18 @@ namespace Solutio.Equipment
                     Debug.LogError($"[EquipHeroPanel] Слот {i} не назначен у «{name}».", this);
                     return false;
                 }
+            }
+
+            if (laneButtons.Length != LaneOptions.Length || laneLabels.Length != LaneOptions.Length)
+            {
+                Debug.LogError($"[EquipHeroPanel] Кнопок линии должно быть {LaneOptions.Length} у «{name}».", this);
+                return false;
+            }
+
+            for (int i = 0; i < laneButtons.Length; i++)
+            {
+                int index = i;
+                laneButtons[i].onClick.AddListener(() => OnLaneButtonClicked(index));
             }
 
             selectionGlow.raycastTarget = false;

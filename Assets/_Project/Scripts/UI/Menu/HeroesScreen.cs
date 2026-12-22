@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Solutio.Database;
 using Solutio.Heroes;
+using Solutio.UI.Effects;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -96,6 +97,7 @@ namespace Solutio.UI.Menu
             RectTransform cell = L.Add(Root, "Hero" + hero.Id, x, y, x + CellW, y + CellH);
             _cells.Add(cell.gameObject);
             MenuUi.AddImage(cell, "Row_Hero", Color.white);
+            EffectHintSource.Attach(cell.gameObject).SetEffect(hero.EffectTitle, hero.EffectDescription);
 
             RectTransform slot = MenuUi.NewRect(cell, "Portrait");
             MenuUi.Frac(slot, 0.02f, 0.07f, 0.225f, 0.93f);

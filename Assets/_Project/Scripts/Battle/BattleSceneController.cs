@@ -59,8 +59,6 @@ namespace Solutio.Battle
         [SerializeField] private TMP_Text featureText;
 
         [Header("Debug")]
-        [Tooltip("Клавиши 1–5 переключают карту прямо в бою (для тестов и скриншотов, в релизе выключить).")]
-        [SerializeField] private bool enableMapHotkeys = true;
         [SerializeField] private bool drawLaneGizmos = true;
         [SerializeField] private bool enableDetailedLogging = true;
 
@@ -126,29 +124,6 @@ namespace Solutio.Battle
             }
 
             BuildMap(profile);
-        }
-
-        private void Update()
-        {
-            if (!enableMapHotkeys || !_isReady)
-            {
-                return;
-            }
-
-            int count = Mathf.Min(library.Count, 9);
-            for (int i = 0; i < count; i++)
-            {
-                if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i))
-                {
-                    MapProfile profile = library.GetAt(i);
-                    if (profile != null && profile != ActiveProfile)
-                    {
-                        BuildMap(profile);
-                    }
-
-                    return;
-                }
-            }
         }
 
         /// <summary>Собирает поле боя по профилю (повторный вызов пересобирает без утечек).</summary>

@@ -94,7 +94,7 @@ namespace Solutio.Shop
 
             if (_ui != null && _ui.IsOpen)
             {
-                if (Input.GetKeyDown(KeyCode.Escape) || _current == null || !_current.IsAlive || _engine.IsFinished)
+                if (_current == null || !_current.IsAlive || _engine.IsFinished)
                 {
                     CloseShop();
                     return;
@@ -127,7 +127,7 @@ namespace Solutio.Shop
         /// <summary>День 20. Открывает магазин для героя (пустая ячейка плашки «Инвентарь»). Только живой герой пользователя.</summary>
         public void OpenFor(BattleUnit unit)
         {
-            if (unit == null || _engine == null || _engine.IsFinished || !unit.IsAlive || unit.Side != BattleSide.User)
+            if (unit == null || _engine == null || _engine.IsFinished || !unit.IsAlive || unit.Side != BattleSide.User || MatchPauseMenu.IsOpen)
             {
                 return;
             }
@@ -194,6 +194,18 @@ namespace Solutio.Shop
             _ui.Show();
         }
 
+        /// <summary>Закрывает магазин, если он открыт. Возвращает true, если окно было открыто.</summary>
+        public bool TryCloseShop()
+        {
+            if (_ui == null || !_ui.IsOpen)
+            {
+                return false;
+            }
+
+            CloseShop();
+            return true;
+        }
+
         private void CloseShop()
         {
             _current = null;
@@ -219,7 +231,7 @@ namespace Solutio.Shop
         /// </summary>
         public bool TryConfirmReplace(BattleUnit unit, int inventorySlot)
         {
-            if (_pendingOffer < 0 || _current == null || unit != _current || _ui == null || !_ui.IsOpen)
+            if (_pendingOffer < 0 || _current == null || unit != _current || _ui == null || !_ui.IsOpen || MatchPauseMenu.IsOpen)
             {
                 return false;
             }
@@ -237,6 +249,11 @@ namespace Solutio.Shop
 
         private void HandleBuy(int slot, int replaceSlot)
         {
+            if (MatchPauseMenu.IsOpen)
+            {
+                return;
+            }
+
             if (_current == null || !_current.IsAlive)
             {
                 return;
@@ -276,6 +293,7 @@ namespace Solutio.Shop
             }
 
             _generator.MarkSold(_current.Id, slot);
+            Solutio.Audio.SfxPlayer.Play(Solutio.Audio.AudioPaths.SfxPurchase);
             _ui.SetStatus(replaced != null ? $"Куплено: {item.Name} (вместо «{replaced.Name}»)" : $"Куплено: {item.Name}");
             Debug.Log($"{LogTag} {_engine.ElapsedTime:0.0} с: «{_current.Name}» купил «{item.Name}» за {item.Cost}. " +
                       $"Слот {inventorySlot + 1}/{HeroInventory.SlotCount}. Теперь АТК {_current.Attack}, БРН {_current.Armor}, ЗДР {_current.CurrentHp}/{_current.MaxHp}.");

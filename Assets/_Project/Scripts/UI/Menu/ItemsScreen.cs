@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Solutio.Battle;
 using Solutio.Database;
 using Solutio.Items;
+using Solutio.UI.Effects;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -57,6 +58,7 @@ namespace Solutio.UI.Menu
             RectTransform frame = MenuUi.NewRect(row, "Frame");
             MenuUi.Frac(frame, 0f, 0.03f, 1f, 0.97f);
             MenuUi.AddImage(frame, "Row_Item", Color.white);
+            EffectHintSource.Attach(row.gameObject).SetEffect(item.EffectTitle, item.EffectDescription);
 
             RectTransform icon = MenuUi.NewRect(row, "Icon");
             MenuUi.Frac(icon, 0.017f, 0.14f, 0.1f, 0.86f);

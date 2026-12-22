@@ -33,11 +33,11 @@ namespace Solutio.Heroes
         public const int MaxExcludedIds = 64;
 
         private const string SelectAllQuery =
-            "SELECT id_hero, hero_name, hero_role, base_attack, base_armor, base_hp " +
+            "SELECT id_hero, hero_name, hero_role, base_attack, base_armor, base_hp, effect_name, effect_description " +
             "FROM heroes ORDER BY id_hero;";
 
         private const string SelectByIdQuery =
-            "SELECT id_hero, hero_name, hero_role, base_attack, base_armor, base_hp " +
+            "SELECT id_hero, hero_name, hero_role, base_attack, base_armor, base_hp, effect_name, effect_description " +
             "FROM heroes WHERE id_hero = @id_hero LIMIT 1;";
 
         private const string SelectAllIdsQuery =
@@ -234,8 +234,10 @@ namespace Solutio.Heroes
                 int attack = Convert.ToInt32(row["base_attack"]);
                 int armor = Convert.ToInt32(row["base_armor"]);
                 int hp = Convert.ToInt32(row["base_hp"]);
+                string effectName = Convert.ToString(row["effect_name"]);
+                string effectDescription = Convert.ToString(row["effect_description"]);
 
-                hero = new HeroRecord(id, name, role, attack, armor, hp);
+                hero = new HeroRecord(id, name, role, attack, armor, hp, effectName, effectDescription);
                 return true;
             }
             catch (Exception exception) when (exception is InvalidCastException

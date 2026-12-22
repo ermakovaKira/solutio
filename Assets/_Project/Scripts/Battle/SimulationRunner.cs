@@ -81,6 +81,16 @@ namespace Solutio.Battle
             {
                 gameObject.AddComponent<Solutio.Items.InventoryPanel>();
             }
+
+            if (GetComponent<Solutio.Audio.BattleAudioBridge>() == null)
+            {
+                gameObject.AddComponent<Solutio.Audio.BattleAudioBridge>();
+            }
+
+            if (GetComponent<MatchPauseMenu>() == null)
+            {
+                gameObject.AddComponent<MatchPauseMenu>();
+            }
         }
 
         private void OnEnable()

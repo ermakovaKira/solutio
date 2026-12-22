@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Solutio.Battle;
 using Solutio.Heroes;
 using Solutio.Items;
 
@@ -191,11 +192,15 @@ namespace Solutio.Equipment
         /// <summary>Итоговые характеристики с учётом предметов.</summary>
         public HeroCombatStats Stats { get; }
 
-        public HeroLoadout(HeroRecord hero, IReadOnlyList<ItemRecord> slots, HeroCombatStats stats)
+        /// <summary>Линия, выбранная игроком в закупе; null — авто-раскладка боя.</summary>
+        public LaneId? PreferredLane { get; }
+
+        public HeroLoadout(HeroRecord hero, IReadOnlyList<ItemRecord> slots, HeroCombatStats stats, LaneId? preferredLane = null)
         {
             Hero = hero ?? throw new ArgumentNullException(nameof(hero));
             Slots = slots ?? throw new ArgumentNullException(nameof(slots));
             Stats = stats;
+            PreferredLane = preferredLane;
         }
 
         /// <summary>Количество надетых предметов.</summary>
@@ -249,6 +254,7 @@ namespace Solutio.Equipment
         private readonly ItemRecord[] _slots;
         private readonly List<ItemRecord> _stash;
         private readonly int _totalItems;
+        private readonly LaneId?[] _preferredLanes;
 
         /// <summary>
         /// Создаёт раскладку: все стартовые предметы лежат в хранилище, слоты пустые.
@@ -315,6 +321,7 @@ namespace Solutio.Equipment
 
             _totalItems = _stash.Count;
             _slots = new ItemRecord[_heroes.Count * SlotsPerHero];
+            _preferredLanes = new LaneId?[_heroes.Count];
         }
 
         /// <summary>Герои команды в порядке пиков.</summary>
@@ -597,6 +604,30 @@ namespace Solutio.Equipment
             IsLocked = true;
         }
 
+        /// <summary>Линия героя, выбранная в закупе (null — авто).</summary>
+        public LaneId? GetPreferredLane(int heroIndex)
+        {
+            return _preferredLanes[heroIndex];
+        }
+
+        /// <summary>Задаёт линию героя. Возвращает false, если раскладка зафиксирована.</summary>
+        public bool SetPreferredLane(int heroIndex, LaneId? lane)
+        {
+            if (IsLocked)
+            {
+                return false;
+            }
+
+            if (_preferredLanes[heroIndex] == lane)
+            {
+                return true;
+            }
+
+            _preferredLanes[heroIndex] = lane;
+            Version++;
+            return true;
+        }
+
         /// <summary>Снимок экипировки всех героев для передачи в бой.</summary>
         public IReadOnlyList<HeroLoadout> BuildSnapshot()
         {
@@ -606,7 +637,7 @@ namespace Solutio.Equipment
             {
                 ItemRecord[] slots = new ItemRecord[SlotsPerHero];
                 Array.Copy(_slots, h * SlotsPerHero, slots, 0, SlotsPerHero);
-                result.Add(new HeroLoadout(_heroes[h], slots, GetStats(h)));
+                result.Add(new HeroLoadout(_heroes[h], slots, GetStats(h), _preferredLanes[h]));
             }
 
             return result;

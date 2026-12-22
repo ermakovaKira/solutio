@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Solutio.Settings;
@@ -37,6 +37,9 @@ namespace Solutio.Session
         /// </summary>
         public readonly float AggressionCoefficient;
 
+        /// <summary>Вероятность выбрать линию героя ИИ по его роли (Керри — Bot, Танк — Top, Поддержка — Mid). Лейн-выбор, не драфт.</summary>
+        public readonly float RoleLaneAdherence;
+
         public AiStrategyProfile(
             AiDifficulty difficulty,
             float draftOptimalPickChance,
@@ -44,7 +47,8 @@ namespace Solutio.Session
             float shopOptimalPurchaseChance,
             float itemSynergyAwareness,
             float targetPriorityAccuracy,
-            float aggressionCoefficient)
+            float aggressionCoefficient,
+            float roleLaneAdherence)
         {
             if (!Enum.IsDefined(typeof(AiDifficulty), difficulty))
             {
@@ -57,6 +61,7 @@ namespace Solutio.Session
             ValidateCoefficient(itemSynergyAwareness, nameof(itemSynergyAwareness));
             ValidateCoefficient(targetPriorityAccuracy, nameof(targetPriorityAccuracy));
             ValidateCoefficient(aggressionCoefficient, nameof(aggressionCoefficient));
+            ValidateCoefficient(roleLaneAdherence, nameof(roleLaneAdherence));
 
             Difficulty = difficulty;
             DraftOptimalPickChance = draftOptimalPickChance;
@@ -65,6 +70,7 @@ namespace Solutio.Session
             ItemSynergyAwareness = itemSynergyAwareness;
             TargetPriorityAccuracy = targetPriorityAccuracy;
             AggressionCoefficient = aggressionCoefficient;
+            RoleLaneAdherence = roleLaneAdherence;
         }
 
         /// <summary>
@@ -96,7 +102,8 @@ namespace Solutio.Session
                 && ShopOptimalPurchaseChance.Equals(other.ShopOptimalPurchaseChance)
                 && ItemSynergyAwareness.Equals(other.ItemSynergyAwareness)
                 && TargetPriorityAccuracy.Equals(other.TargetPriorityAccuracy)
-                && AggressionCoefficient.Equals(other.AggressionCoefficient);
+                && AggressionCoefficient.Equals(other.AggressionCoefficient)
+                && RoleLaneAdherence.Equals(other.RoleLaneAdherence);
         }
 
         public override bool Equals(object obj)
@@ -115,6 +122,7 @@ namespace Solutio.Session
                 hash = (hash * 397) ^ ItemSynergyAwareness.GetHashCode();
                 hash = (hash * 397) ^ TargetPriorityAccuracy.GetHashCode();
                 hash = (hash * 397) ^ AggressionCoefficient.GetHashCode();
+                hash = (hash * 397) ^ RoleLaneAdherence.GetHashCode();
                 return hash;
             }
         }
@@ -140,7 +148,8 @@ namespace Solutio.Session
                 ShopOptimalPurchaseChance,
                 ItemSynergyAwareness,
                 TargetPriorityAccuracy,
-                AggressionCoefficient);
+                AggressionCoefficient,
+                RoleLaneAdherence);
         }
 
         private static void ValidateCoefficient(float value, string paramName)
@@ -167,7 +176,8 @@ namespace Solutio.Session
                 shopOptimalPurchaseChance: 0.25f,
                 itemSynergyAwareness: 0.15f,
                 targetPriorityAccuracy: 0.30f,
-                aggressionCoefficient: 0.35f),
+                aggressionCoefficient: 0.35f,
+                roleLaneAdherence: 0f),
 
             // Страж: здравый смысл без глубокого анализа, сбалансированная стратегия
             new AiStrategyProfile(AiDifficulty.Normal,
@@ -176,7 +186,8 @@ namespace Solutio.Session
                 shopOptimalPurchaseChance: 0.55f,
                 itemSynergyAwareness: 0.45f,
                 targetPriorityAccuracy: 0.60f,
-                aggressionCoefficient: 0.50f),
+                aggressionCoefficient: 0.50f,
+                roleLaneAdherence: 0.60f),
 
             // Инквизитор: уверенно контрит пики пользователя и собирает связные билды
             new AiStrategyProfile(AiDifficulty.Hard,
@@ -185,7 +196,8 @@ namespace Solutio.Session
                 shopOptimalPurchaseChance: 0.80f,
                 itemSynergyAwareness: 0.70f,
                 targetPriorityAccuracy: 0.80f,
-                aggressionCoefficient: 0.65f),
+                aggressionCoefficient: 0.65f,
+                roleLaneAdherence: 0.80f),
 
             // Кошмар: почти безошибочные решения и постоянное стратегическое давление
             new AiStrategyProfile(AiDifficulty.Nightmare,
@@ -194,7 +206,8 @@ namespace Solutio.Session
                 shopOptimalPurchaseChance: 0.95f,
                 itemSynergyAwareness: 0.90f,
                 targetPriorityAccuracy: 0.95f,
-                aggressionCoefficient: 0.80f)
+                aggressionCoefficient: 0.80f,
+                roleLaneAdherence: 0.95f)
         };
 
         /// <summary>Все профили в порядке возрастания сложности.</summary>

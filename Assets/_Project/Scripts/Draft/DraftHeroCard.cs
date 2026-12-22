@@ -1,6 +1,7 @@
 ﻿using System;
 using DG.Tweening;
 using Solutio.Heroes;
+using Solutio.UI.Effects;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -128,6 +129,7 @@ namespace Solutio.Draft
             Hero = hero ?? throw new ArgumentNullException(nameof(hero));
             _portraitTint = portraitTint;
             _roleColor = DraftPalette.GetRoleColor(hero.Role);
+            EffectHintSource.Attach(gameObject).SetEffect(hero.EffectTitle, hero.EffectDescription);
 
             portrait.sprite = portraitSprite;
             nameText.SetText(hero.Name);
@@ -157,6 +159,7 @@ namespace Solutio.Draft
 
             Hero = null;
             _isHovered = false;
+            EffectHintSource.Attach(gameObject).Clear();
             content.localScale = Vector3.one;
             content.anchoredPosition = Vector2.zero;
             canvasGroup.alpha = 0f;

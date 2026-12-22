@@ -38,6 +38,21 @@ namespace Solutio.UI.Menu
             AddMenu("Аккаунт", MenuDestination.Account, 478f, 575f, 826f, 661f);
             AddMenu("Эффективность", MenuDestination.Efficiency, 864f, 575f, 1212f, 661f);
 
+            // Выход из игры: только на главном экране меню, в правом верхнем углу. Аккаунт и сессию не трогает.
+            Button quit = MenuUi.MakeButton(Root, "Btn_QuitGame", "Btn_Red", "Выйти из игры", 48f);
+            L.Place((RectTransform)quit.transform, 1500f, 24f, 1648f, 64f);
+            MenuUi.Fit(quit.GetComponentInChildren<TextMeshProUGUI>(), 16f);
+            quit.onClick.AddListener(QuitGame);
+        }
+
+        private static void QuitGame()
+        {
+            Debug.Log("[QuitGame] Выход из игры по кнопке.");
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         private void AddMenu(string label, MenuDestination destination, float x0, float y0, float x1, float y1)

@@ -19,6 +19,7 @@ namespace Solutio.Battle
     public sealed class BattleUnitSpawner : MonoBehaviour
     {
         private const string LogTag = "<color=#B04CE0>[Units]</color>";
+        private const string LaneLogTag = "<color=#E0A84C>[BattleSpawner]</color>";
         private const int FallbackSeed = 16016;
         private const float MarkerSquash = 0.42f;
         private const float MarkerWidth = 0.025f;
@@ -182,8 +183,8 @@ namespace Solutio.Battle
             IReadOnlyList<HeroLoadout> aiTeam = equipment != null ? equipment.AiTeam : CreateTestTeam(BattleSide.Ai);
             System.Random laneRandom = new System.Random(seed);
 
-            SpawnTeam(profile, BattleSide.User, userTeam, context, userRoller, material, laneRandom);
-            SpawnTeam(profile, BattleSide.Ai, aiTeam, context, aiRoller, material, laneRandom);
+            SpawnTeam(profile, BattleSide.User, userTeam, context, userRoller, material, laneRandom, null);
+            SpawnTeam(profile, BattleSide.Ai, aiTeam, context, aiRoller, material, laneRandom, aiProfile);
 
             if (sceneController.DetailedLogging)
             {
@@ -251,12 +252,14 @@ namespace Solutio.Battle
             MovementContext context,
             TargetDecisionRoller roller,
             Material material,
-            System.Random laneRandom)
+            System.Random laneRandom,
+            AiStrategyProfile? aiProfile)
         {
             Vector2 worldSize = sceneController.WorldSize;
             bool hasFork = profile.TryGetLane(LaneId.MidAlt, out _);
             int[] perLane = _perLaneCount;
             Array.Clear(perLane, 0, perLane.Length);
+            bool midHasTank = false;
             Color sideColor = profile.GetSideLightColor(side);
 
             for (int i = 0; i < team.Count; i++)
@@ -267,10 +270,49 @@ namespace Solutio.Battle
                     continue;
                 }
 
-                LaneId lane = PickLanes[i % PickLanes.Length];
-                if (lane == LaneId.Mid && hasFork && laneRandom.Next(2) == 1)
+                LaneId lane;
+                string laneSource;
+                if (loadout.PreferredLane.HasValue)
                 {
-                    lane = LaneId.MidAlt;
+                    // Линия выбрана игроком в закупе; на карте без развилки MidAlt упадёт на Mid ниже
+                    lane = loadout.PreferredLane.Value;
+                    laneSource = "закупка";
+                }
+                else
+                {
+                    LaneId? smart = null;
+                    if (aiProfile.HasValue)
+                    {
+                        // Бросок берём всегда у стороны ИИ, чтобы ход рандома был одинаков для любой сложности
+                        smart = AiLaneChooser.Choose(aiProfile.Value.Difficulty, aiProfile.Value.RoleLaneAdherence,
+                            loadout.Hero.Role, perLane, midHasTank, hasFork, laneRandom.NextDouble());
+                    }
+
+                    if (smart.HasValue)
+                    {
+                        lane = smart.Value;
+                        laneSource = "по роли";
+                    }
+                    else
+                    {
+                        lane = PickLanes[i % PickLanes.Length];
+                        laneSource = "рандом";
+                        if (lane == LaneId.Mid && hasFork && laneRandom.Next(2) == 1)
+                        {
+                            lane = LaneId.MidAlt;
+                            laneSource = "рандом (развилка)";
+                        }
+                    }
+                }
+
+                if (lane == LaneId.Mid && loadout.Hero.Role == HeroRole.Tank)
+                {
+                    midHasTank = true;
+                }
+
+                if (side == BattleSide.Ai && sceneController.DetailedLogging)
+                {
+                    Debug.Log($"{LaneLogTag} ИИ: {loadout.Hero.Name} ({loadout.Hero.Role}) → {lane} ({laneSource}).", this);
                 }
 
                 if (!profile.TryGetLane(lane, out LanePath path) && !profile.TryGetLane(LaneId.Mid, out path))

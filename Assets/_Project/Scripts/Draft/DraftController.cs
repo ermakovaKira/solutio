@@ -199,6 +199,7 @@ namespace Solutio.Draft
         private void HandleDraftShown(MatchSessionConfig config)
         {
             StopDraft();
+            Solutio.Audio.MusicManager.Instance.PlayTrack(Solutio.Audio.AudioPaths.MusicDraft);
 
             if (config == null)
             {

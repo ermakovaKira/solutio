@@ -2,6 +2,7 @@ using System;
 using DG.Tweening;
 using Solutio.Equipment;
 using Solutio.Items;
+using Solutio.UI.Effects;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -43,6 +44,7 @@ namespace Solutio.Shop
             public Button buy;
             public Image buyImage;
             public TMP_Text buyLabel;
+            public EffectHintSource hint;
         }
 
         [SerializeField] private CanvasGroup panelGroup;
@@ -178,8 +180,11 @@ namespace Solutio.Shop
             card.group.blocksRaycasts = visible;
             if (!visible)
             {
+                EnsureHint(card).Clear();
                 return;
             }
+
+            EnsureHint(card).SetEffect(item.EffectTitle, item.EffectDescription);
 
             Color rarity = ItemRarityPalette.GetRarityColor(item.Rarity);
             Sprite frame = cardSprites != null && (int)item.Rarity < cardSprites.Length ? cardSprites[(int)item.Rarity] : null;
@@ -199,6 +204,17 @@ namespace Solutio.Shop
             bool canBuy = !sold && gold >= item.Cost;
             card.buy.interactable = canBuy;
             card.buyLabel.SetText(sold ? "Продано" : (canBuy ? "Купить" : "Не хватает"));
+        }
+
+        // Карточки из префаба создавались до появления плашки эффекта, поэтому компонент добавляется при первом обращении.
+        private static EffectHintSource EnsureHint(CardView card)
+        {
+            if (card.hint == null)
+            {
+                card.hint = EffectHintSource.Attach(card.group.gameObject);
+            }
+
+            return card.hint;
         }
 
         private static string FormatBonusLines(ItemRecord item)
@@ -314,6 +330,7 @@ namespace Solutio.Shop
             card.background = rect.gameObject.AddComponent<Image>();
             card.outline = rect.gameObject.AddComponent<Outline>();
             card.outline.effectDistance = new Vector2(3f, -3f);
+            card.hint = EffectHintSource.Attach(rect.gameObject);
 
             // Координаты внутри карточки — по макету (верх-лево карточки = 0;0, пиксели макета).
             card.rarity = NewText("Rarity", rect, font, 17f, Color.white, TextAlignmentOptions.Center, new Vector2(M(100f), -M(204f - 178f)), new Vector2(M(295f), M(44f)));

@@ -30,6 +30,40 @@ namespace Solutio.Battle
         /// <summary>Текущий множитель скорости (0 — пауза).</summary>
         public float CurrentSpeed => Speeds[_index];
 
+        private bool _locked;
+
+        /// <summary>Нажата кнопка «II» или P: просит открыть меню паузы.</summary>
+        public event System.Action PauseRequested;
+
+        /// <summary>Замораживает симуляцию и блокирует управление скоростью (на время меню паузы).</summary>
+        public void Lock()
+        {
+            if (_locked)
+            {
+                return;
+            }
+
+            _locked = true;
+            if (_index > 0)
+            {
+                _resumeIndex = _index;
+            }
+
+            SetIndex(0);
+        }
+
+        /// <summary>Снимает блокировку и возвращает прежнюю скорость.</summary>
+        public void Unlock()
+        {
+            if (!_locked)
+            {
+                return;
+            }
+
+            _locked = false;
+            SetIndex(_resumeIndex);
+        }
+
         private void OnEnable()
         {
             SetIndex(startIndex);
@@ -42,6 +76,11 @@ namespace Solutio.Battle
 
         private void Update()
         {
+            if (_locked)
+            {
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.E))
             {
                 SetIndex(Mathf.Min(_index == 0 ? _resumeIndex : _index + 1, Speeds.Length - 1));
@@ -52,7 +91,7 @@ namespace Solutio.Battle
             }
             else if (Input.GetKeyDown(KeyCode.P))
             {
-                SetIndex(_index == 0 ? _resumeIndex : 0);
+                PauseRequested?.Invoke();
             }
         }
 
@@ -69,7 +108,7 @@ namespace Solutio.Battle
 
         private void OnGUI()
         {
-            if (!showButtons)
+            if (!showButtons || _locked)
             {
                 return;
             }
@@ -94,7 +133,14 @@ namespace Solutio.Battle
                 Rect rect = new Rect(x + i * (ButtonWidth + Gap), Margin, ButtonWidth, ButtonHeight);
                 if (GUI.Button(rect, Labels[i], i == _index ? _activeStyle : _style))
                 {
-                    SetIndex(i);
+                    if (i == 0)
+                    {
+                        PauseRequested?.Invoke();
+                    }
+                    else
+                    {
+                        SetIndex(i);
+                    }
                 }
             }
 

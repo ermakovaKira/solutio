@@ -24,6 +24,7 @@ namespace Solutio.Equipment
         [SerializeField] private TMP_Text rarityText;
         [SerializeField] private TMP_Text bonusText;
         [SerializeField] private TMP_Text hintText;
+        [SerializeField] private TMP_Text effectText;
 
         [Header("Layout")]
         [SerializeField] private float gap = 14f;
@@ -70,6 +71,10 @@ namespace Solutio.Equipment
             titleText.SetText(item.Name);
             rarityText.SetText($"{ItemCatalogInfo.GetRarityDisplayName(item.Rarity)} · {ItemCatalogInfo.GetTypeDisplayName(item.Type)}");
             bonusText.SetText(FormatBonusLines(item));
+            if (effectText != null)
+            {
+                effectText.SetText(FormatEffect(item));
+            }
             hintText.SetText(controlsHint ?? string.Empty);
 
             PlaceNear(anchor);
@@ -139,6 +144,17 @@ namespace Solutio.Equipment
 
             builder.Append("<color=#").Append(ItemRarityPalette.ToHex(color)).Append(">+")
                 .Append(value).Append("</color>  ").Append(label);
+        }
+
+        /// <summary>Эффект предмета: название жёлтым и описание. Пустой эффект — пустая строка.</summary>
+        public static string FormatEffect(ItemRecord item)
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.EffectDescription))
+            {
+                return string.Empty;
+            }
+
+            return "<color=#E6D88C>" + item.EffectTitle + "</color>\n" + item.EffectDescription.Trim();
         }
 
         private void PlaceNear(RectTransform anchor)

@@ -29,7 +29,7 @@ namespace Solutio.Items
     public sealed class ItemRepository : IItemSource
     {
         private const string SelectColumns =
-            "SELECT id_item, item_name, item_type, rarity, bonus_attack, bonus_armor, bonus_hp, cost FROM items ";
+            "SELECT id_item, item_name, item_type, rarity, bonus_attack, bonus_armor, bonus_hp, cost, effect_name, effect_description FROM items ";
 
         private const string SelectAllQuery =
             SelectColumns + "ORDER BY id_item;";
@@ -161,8 +161,10 @@ namespace Solutio.Items
                 int armor = Convert.ToInt32(row["bonus_armor"]);
                 int hp = Convert.ToInt32(row["bonus_hp"]);
                 int cost = Convert.ToInt32(row["cost"]);
+                string effectName = Convert.ToString(row["effect_name"]);
+                string effectDescription = Convert.ToString(row["effect_description"]);
 
-                item = new ItemRecord(id, name, type, rarity, attack, armor, hp, cost);
+                item = new ItemRecord(id, name, type, rarity, attack, armor, hp, cost, effectName, effectDescription);
                 return true;
             }
             catch (Exception exception) when (exception is InvalidCastException

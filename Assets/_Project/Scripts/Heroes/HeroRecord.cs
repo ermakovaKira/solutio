@@ -101,7 +101,24 @@ namespace Solutio.Heroes
         /// <summary>Базовый запас здоровья (heroes.base_hp).</summary>
         public int BaseHp { get; }
 
-        public HeroRecord(int id, string name, HeroRole role, int baseAttack, int baseArmor, int baseHp)
+        /// <summary>Название эффекта героя (heroes.effect_name), пустая строка, если эффекта нет.</summary>
+        public string EffectName { get; }
+
+        /// <summary>Описание эффекта героя (heroes.effect_description), пустая строка, если эффекта нет.</summary>
+        public string EffectDescription { get; }
+
+        /// <summary>Заголовок эффекта для подсказки: название эффекта, а если его нет в базе, название героя.</summary>
+        public string EffectTitle => string.IsNullOrWhiteSpace(EffectName) ? Name : EffectName.Trim();
+
+        public HeroRecord(
+            int id,
+            string name,
+            HeroRole role,
+            int baseAttack,
+            int baseArmor,
+            int baseHp,
+            string effectName = null,
+            string effectDescription = null)
         {
             if (id <= 0)
             {
@@ -139,6 +156,8 @@ namespace Solutio.Heroes
             BaseAttack = baseAttack;
             BaseArmor = baseArmor;
             BaseHp = baseHp;
+            EffectName = effectName ?? string.Empty;
+            EffectDescription = effectDescription ?? string.Empty;
         }
 
         public bool Equals(HeroRecord other)
@@ -158,7 +177,9 @@ namespace Solutio.Heroes
                    && Role == other.Role
                    && BaseAttack == other.BaseAttack
                    && BaseArmor == other.BaseArmor
-                   && BaseHp == other.BaseHp;
+                   && BaseHp == other.BaseHp
+                   && string.Equals(EffectName, other.EffectName, StringComparison.Ordinal)
+                   && string.Equals(EffectDescription, other.EffectDescription, StringComparison.Ordinal);
         }
 
         public override bool Equals(object obj)

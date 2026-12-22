@@ -1,0 +1,975 @@
+fileFormatVersion: 2
+guid: b872f6bd1e984bdda979d452faddb6b6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1064280181111957968
+    second: Dialog_Delete_0
+  - first:
+      213: -1030821976711516237
+    second: Dialog_Delete_1
+  - first:
+      213: 4409242040404186000
+    second: Dialog_Delete_2
+  - first:
+      213: 4201724585115986500
+    second: Dialog_Delete_3
+  - first:
+      213: 2281205555970124
+    second: Dialog_Delete_4
+  - first:
+      213: -7503225915784248199
+    second: Dialog_Delete_5
+  - first:
+      213: 7368309532702063635
+    second: Dialog_Delete_6
+  - first:
+      213: -5203381258278117342
+    second: Dialog_Delete_7
+  - first:
+      213: -2720725545057496022
+    second: Dialog_Delete_8
+  - first:
+      213: 3203993298865995915
+    second: Dialog_Delete_9
+  - first:
+      213: 2774849609491786824
+    second: Dialog_Delete_10
+  - first:
+      213: -5950890957034910448
+    second: Dialog_Delete_11
+  - first:
+      213: 6655679718529081454
+    second: Dialog_Delete_12
+  - first:
+      213: 8387765302245648247
+    second: Dialog_Delete_13
+  - first:
+      213: 4065344498746234864
+    second: Dialog_Delete_14
+  - first:
+      213: -7914605456186431498
+    second: Dialog_Delete_15
+  - first:
+      213: -7630029541916532415
+    second: Dialog_Delete_16
+  - first:
+      213: -2532009202681081128
+    second: Dialog_Delete_17
+  - first:
+      213: -6581487161819661950
+    second: Dialog_Delete_18
+  - first:
+      213: -9020867244044955530
+    second: Dialog_Delete_19
+  - first:
+      213: -5104449060364654941
+    second: Dialog_Delete_20
+  - first:
+      213: -6706593018242880256
+    second: Dialog_Delete_21
+  - first:
+      213: -2591543177709373429
+    second: Dialog_Delete_22
+  - first:
+      213: 4893186640044294560
+    second: Dialog_Delete_23
+  - first:
+      213: -4863478620942299983
+    second: Dialog_Delete_24
+  - first:
+      213: 5214556323028674485
+    second: Dialog_Delete_25
+  - first:
+      213: -485610325572162752
+    second: Dialog_Delete_26
+  - first:
+      213: -6020738672484335865
+    second: Dialog_Delete_27
+  - first:
+      213: -7159135347547015028
+    second: Dialog_Delete_28
+  - first:
+      213: 2120972682141944433
+    second: Dialog_Delete_29
+  - first:
+      213: 1968865447650637641
+    second: Dialog_Delete_30
+  - first:
+      213: -3303548879507417794
+    second: Dialog_Delete_31
+  - first:
+      213: -9118087266235134501
+    second: Dialog_Delete_32
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Dialog_Delete_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1626
+        height: 884
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d9aaa89f2515ce00800000000000000
+      internalID: 1064280181111957968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_1
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 823
+        width: 19
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3bfa17bafd8c1b1f0800000000000000
+      internalID: -1030821976711516237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_2
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 843
+        width: 29
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 093920b4646c03d30800000000000000
+      internalID: 4409242040404186000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_3
+      rect:
+        serializedVersion: 2
+        x: 248
+        y: 839
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44a2ddb9f368f4a30800000000000000
+      internalID: 4201724585115986500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_4
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 837
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c40c2de8eba180000800000000000000
+      internalID: 2281205555970124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_5
+      rect:
+        serializedVersion: 2
+        x: 1462
+        y: 765
+        width: 80
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 974cc2c88cf2fd790800000000000000
+      internalID: -7503225915784248199
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_6
+      rect:
+        serializedVersion: 2
+        x: 1679
+        y: 837
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31cb4d32b7e714660800000000000000
+      internalID: 7368309532702063635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_7
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 807
+        width: 23
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22068657050e9c7b0800000000000000
+      internalID: -5203381258278117342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_8
+      rect:
+        serializedVersion: 2
+        x: 1679
+        y: 791
+        width: 14
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a245483288a0e3ad0800000000000000
+      internalID: -2720725545057496022
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_9
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 272
+        width: 196
+        height: 533
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b80c3a90eeed67c20800000000000000
+      internalID: 3203993298865995915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_10
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 577
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84ca3ee940f328620800000000000000
+      internalID: 2774849609491786824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_11
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 641
+        width: 18
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01d89d824303a6da0800000000000000
+      internalID: -5950890957034910448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_12
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 257
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e60a2b1d079bd5c50800000000000000
+      internalID: 6655679718529081454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_13
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 335
+        width: 39
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 777e2b32a14576470800000000000000
+      internalID: 8387765302245648247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_14
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 443
+        width: 31
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f79b5158410b6830800000000000000
+      internalID: 4065344498746234864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_15
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 311
+        width: 23
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f7a3ae554ca92290800000000000000
+      internalID: -7914605456186431498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_16
+      rect:
+        serializedVersion: 2
+        x: 260
+        y: 530
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1412458ae80bc1690800000000000000
+      internalID: -7630029541916532415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_17
+      rect:
+        serializedVersion: 2
+        x: 1480
+        y: 401
+        width: 16
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d29c2a9b0f7cdcd0800000000000000
+      internalID: -2532009202681081128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_18
+      rect:
+        serializedVersion: 2
+        x: 1480
+        y: 368
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 289f1f9eb4cd9a4a0800000000000000
+      internalID: -6581487161819661950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_19
+      rect:
+        serializedVersion: 2
+        x: 1488
+        y: 368
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6705eb049017fc280800000000000000
+      internalID: -9020867244044955530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_20
+      rect:
+        serializedVersion: 2
+        x: 1495
+        y: 753
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a663e6cf9a5929b0800000000000000
+      internalID: -5104449060364654941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_21
+      rect:
+        serializedVersion: 2
+        x: 1501
+        y: 764
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00da486de256de2a0800000000000000
+      internalID: -6706593018242880256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_22
+      rect:
+        serializedVersion: 2
+        x: 1502
+        y: 751
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b08bb80e53df80cd0800000000000000
+      internalID: -2591543177709373429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_23
+      rect:
+        serializedVersion: 2
+        x: 1517
+        y: 711
+        width: 55
+        height: 77
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a1078be25718e340800000000000000
+      internalID: 4893186640044294560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_24
+      rect:
+        serializedVersion: 2
+        x: 1517
+        y: 231
+        width: 204
+        height: 383
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bc070a46f3718cb0800000000000000
+      internalID: -4863478620942299983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_25
+      rect:
+        serializedVersion: 2
+        x: 1527
+        y: 423
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b7246f0953dd5840800000000000000
+      internalID: 5214556323028674485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_26
+      rect:
+        serializedVersion: 2
+        x: 1583
+        y: 610
+        width: 67
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04b62055bf3c249f0800000000000000
+      internalID: -485610325572162752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_27
+      rect:
+        serializedVersion: 2
+        x: 1611
+        y: 350
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70f3d1d931a027ca0800000000000000
+      internalID: -6020738672484335865
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_28
+      rect:
+        serializedVersion: 2
+        x: 1629
+        y: 385
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8874860554a5ac90800000000000000
+      internalID: -7159135347547015028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_29
+      rect:
+        serializedVersion: 2
+        x: 1655
+        y: 757
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17ac061ca653f6d10800000000000000
+      internalID: 2120972682141944433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_30
+      rect:
+        serializedVersion: 2
+        x: 1675
+        y: 549
+        width: 18
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 947b1c171b0d25b10800000000000000
+      internalID: 1968865447650637641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_31
+      rect:
+        serializedVersion: 2
+        x: 1655
+        y: 183
+        width: 48
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3512da0ccf6722d0800000000000000
+      internalID: -3303548879507417794
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Dialog_Delete_32
+      rect:
+        serializedVersion: 2
+        x: 1665
+        y: 0
+        width: 89
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bddca09e0fb067180800000000000000
+      internalID: -9118087266235134501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Dialog_Delete_0: 1064280181111957968
+      Dialog_Delete_1: -1030821976711516237
+      Dialog_Delete_10: 2774849609491786824
+      Dialog_Delete_11: -5950890957034910448
+      Dialog_Delete_12: 6655679718529081454
+      Dialog_Delete_13: 8387765302245648247
+      Dialog_Delete_14: 4065344498746234864
+      Dialog_Delete_15: -7914605456186431498
+      Dialog_Delete_16: -7630029541916532415
+      Dialog_Delete_17: -2532009202681081128
+      Dialog_Delete_18: -6581487161819661950
+      Dialog_Delete_19: -9020867244044955530
+      Dialog_Delete_2: 4409242040404186000
+      Dialog_Delete_20: -5104449060364654941
+      Dialog_Delete_21: -6706593018242880256
+      Dialog_Delete_22: -2591543177709373429
+      Dialog_Delete_23: 4893186640044294560
+      Dialog_Delete_24: -4863478620942299983
+      Dialog_Delete_25: 5214556323028674485
+      Dialog_Delete_26: -485610325572162752
+      Dialog_Delete_27: -6020738672484335865
+      Dialog_Delete_28: -7159135347547015028
+      Dialog_Delete_29: 2120972682141944433
+      Dialog_Delete_3: 4201724585115986500
+      Dialog_Delete_30: 1968865447650637641
+      Dialog_Delete_31: -3303548879507417794
+      Dialog_Delete_32: -9118087266235134501
+      Dialog_Delete_4: 2281205555970124
+      Dialog_Delete_5: -7503225915784248199
+      Dialog_Delete_6: 7368309532702063635
+      Dialog_Delete_7: -5203381258278117342
+      Dialog_Delete_8: -2720725545057496022
+      Dialog_Delete_9: 3203993298865995915
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

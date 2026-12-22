@@ -176,6 +176,15 @@ namespace Solutio.Items
         /// <summary>Цена в золоте (items.cost), у стартовых предметов 0.</summary>
         public int Cost { get; }
 
+        /// <summary>Название эффекта предмета (items.effect_name), пустая строка, если эффекта нет.</summary>
+        public string EffectName { get; }
+
+        /// <summary>Описание эффекта предмета (items.effect_description), пустая строка, если эффекта нет.</summary>
+        public string EffectDescription { get; }
+
+        /// <summary>Заголовок эффекта для подсказки: название эффекта, а если его нет в базе, название героя.</summary>
+        public string EffectTitle => string.IsNullOrWhiteSpace(EffectName) ? Name : EffectName.Trim();
+
         public ItemRecord(
             int id,
             string name,
@@ -184,7 +193,9 @@ namespace Solutio.Items
             int bonusAttack,
             int bonusArmor,
             int bonusHp,
-            int cost)
+            int cost,
+            string effectName = null,
+            string effectDescription = null)
         {
             if (id <= 0)
             {
@@ -234,6 +245,8 @@ namespace Solutio.Items
             BonusArmor = bonusArmor;
             BonusHp = bonusHp;
             Cost = cost;
+            EffectName = effectName ?? string.Empty;
+            EffectDescription = effectDescription ?? string.Empty;
         }
 
         /// <summary>
@@ -283,7 +296,9 @@ namespace Solutio.Items
                    && BonusAttack == other.BonusAttack
                    && BonusArmor == other.BonusArmor
                    && BonusHp == other.BonusHp
-                   && Cost == other.Cost;
+                   && Cost == other.Cost
+                   && string.Equals(EffectName, other.EffectName, StringComparison.Ordinal)
+                   && string.Equals(EffectDescription, other.EffectDescription, StringComparison.Ordinal);
         }
 
         public override bool Equals(object obj)

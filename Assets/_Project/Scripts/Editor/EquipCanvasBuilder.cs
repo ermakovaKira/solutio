@@ -40,6 +40,7 @@ namespace Solutio.EditorTools
         private const int StashCellCount = 10;
         private const int AiHeroCount = 5;
 
+        private const string MapLibraryPath = "Assets/_Project/Data/Battle/MapProfileLibrary.asset";
         private const float HeroPanelWidth = 265f;
         private const float HeroPanelHeight = 463f;
         private const float HeroPanelStep = 287.5f;
@@ -49,6 +50,10 @@ namespace Solutio.EditorTools
         private const float SlotWidth = 50f;
         private const float SlotHeight = 55f;
         private const float SlotStep = 56.7f;
+        private const float LaneButtonWidth = 44f;
+        private const float LaneButtonHeight = 20f;
+        private const float LaneButtonStep = 48f;
+        private const float LaneRowY = -441f;
 
         private const float StashCellWidth = 98f;
         private const float StashCellHeight = 115f;
@@ -386,7 +391,7 @@ namespace Solutio.EditorTools
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.matchWidthOrHeight = 0f;
 
             root.AddComponent<GraphicRaycaster>();
             CanvasGroup rootGroup = root.AddComponent<CanvasGroup>();
@@ -397,14 +402,20 @@ namespace Solutio.EditorTools
             EquipViewController view = root.AddComponent<EquipViewController>();
             RectTransform rootRect = (RectTransform)root.transform;
 
-            BuildBackground(rootRect);
-            BuildHeader(rootRect, out TMP_Text matchInfoText, out TMP_Text progressText);
+            // Макет 1920×1080: фон, рамки и элементы лежат в одном контейнере, который масштабируется целиком
+            RectTransform design = CreateRect("Design", rootRect);
+            Place(design, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f), new Vector2(0.5f, 0.5f));
 
-            EquipHeroPanel[] heroPanels = BuildHeroArea(rootRect);
-            EquipSlotView[] stashSlots = BuildStash(rootRect);
-            BuildAiPanel(rootRect, out Image[] aiPortraits, out TMP_Text[] aiNames, out TMP_Text aiStatusText);
+            BuildBackground(rootRect, design);
+            // Контент поверх затемнения и теней (иначе тени закрывают шапку и кнопки)
+            design.SetAsLastSibling();
+            BuildHeader(design, out TMP_Text matchInfoText, out TMP_Text progressText);
 
-            BuildBottom(rootRect, out TMP_Text footerHintText, out Button battleButton, out TMP_Text battleButtonText,
+            EquipHeroPanel[] heroPanels = BuildHeroArea(design);
+            EquipSlotView[] stashSlots = BuildStash(design);
+            BuildAiPanel(design, out Image[] aiPortraits, out TMP_Text[] aiNames, out TMP_Text aiStatusText);
+
+            BuildBottom(design, out TMP_Text footerHintText, out Button battleButton, out TMP_Text battleButtonText,
                 out Button resetButton, out Button leaveButton);
 
             // Верхний слой: подсказка и призрак перетаскивания (последний — поверх всего)
@@ -415,6 +426,7 @@ namespace Solutio.EditorTools
 
             SerializedObject so = new SerializedObject(view);
             SetRef(so, "rootCanvasGroup", rootGroup);
+            SetRef(so, "mapLibrary", AssetDatabase.LoadAssetAtPath<Solutio.Battle.MapProfileLibrary>(MapLibraryPath));
             SetRef(so, "matchInfoText", matchInfoText);
             SetRef(so, "progressText", progressText);
             SetRef(so, "footerHintText", footerHintText);
@@ -438,10 +450,17 @@ namespace Solutio.EditorTools
             return root;
         }
 
-        private static void BuildBackground(RectTransform rootRect)
+        private static void BuildBackground(RectTransform rootRect, RectTransform design)
         {
             // Очищенный макет экрана закупа (фон с нарисованными рамками, текст убран)
-            RectTransform artRect = CreateRect("Bg_Equip", rootRect);
+            // Фон на весь экран (продолжение картинки за пределами макета 1920×1080)
+            RectTransform extendRect = CreateRect("Bg_Extend", rootRect);
+            Stretch(extendRect, 0f, 0f, 0f, 0f);
+            Image extend = AddImage(extendRect, LoadEquipSprite("Skin/Bg_Equip.png"), Color.white);
+            extend.raycastTarget = false;
+
+            // Сам макет с рамками — по центру в размере 1920×1080, без искажений
+            RectTransform artRect = CreateRect("Bg_Equip", design);
             Stretch(artRect, 0f, 0f, 0f, 0f);
             Image art = AddImage(artRect, LoadEquipSprite("Skin/Bg_Equip.png"), Color.white);
             art.raycastTarget = false;
@@ -454,7 +473,7 @@ namespace Solutio.EditorTools
 
             RectTransform vignetteRect = CreateRect("Bg_Vignette", rootRect);
             Stretch(vignetteRect, 0f, 0f, 0f, 0f);
-            AddImage(vignetteRect, _vignetteSprite, Color.black);
+            AddImage(vignetteRect, _vignetteSprite, WithAlpha(Color.black, 0.3f));
 
             RectTransform topShade = CreateRect("Bg_TopShade", rootRect);
             Place(topShade, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -150f), new Vector2(0f, 300f), new Vector2(0.5f, 0.5f));
@@ -614,6 +633,25 @@ namespace Solutio.EditorTools
             Stretch(frameRect, -9f, -8f, -10f, -7f);
             Image frame = AddImage(frameRect, LoadEquipSprite("Skin/Card_Idle.png"), Color.white);
 
+            Button[] laneButtons = new Button[EquipHeroPanel.LaneOptions.Length];
+            TMP_Text[] laneLabels = new TMP_Text[EquipHeroPanel.LaneOptions.Length];
+            string[] laneNames = { "Авто", "Верх", "Мид", "Низ", "Мид-2" };
+            RectTransform laneRow = CreateRect("LaneRow", content);
+            Place(laneRow, top, top, new Vector2(0f, LaneRowY), new Vector2(LaneButtonStep * (laneButtons.Length - 1) + LaneButtonWidth, LaneButtonHeight));
+
+            for (int i = 0; i < laneButtons.Length; i++)
+            {
+                RectTransform buttonRect = CreateRect($"Lane_{laneNames[i]}", laneRow);
+                Place(buttonRect, topLeft, topLeft, new Vector2(i * LaneButtonStep, 0f), new Vector2(LaneButtonWidth, LaneButtonHeight));
+                Image buttonImage = AddImage(buttonRect, _panelSprite, DraftPalette.Panel);
+                buttonImage.raycastTarget = true;
+                laneButtons[i] = buttonRect.gameObject.AddComponent<Button>();
+                laneButtons[i].targetGraphic = buttonImage;
+                laneButtons[i].colors = CreateButtonColors();
+                laneLabels[i] = CreateText("Txt_Label", buttonRect, laneNames[i], 11f, DraftPalette.Muted, TextAlignmentOptions.Center, true);
+                Stretch(laneLabels[i].rectTransform, 0f, 0f, 0f, 0f);
+            }
+
             EquipHeroPanel panel = root.gameObject.AddComponent<EquipHeroPanel>();
             SerializedObject so = new SerializedObject(panel);
             SetRef(so, "content", content);
@@ -631,6 +669,8 @@ namespace Solutio.EditorTools
             SetRef(so, "hpText", hpText);
             SetRef(so, "capacityText", capacityText);
             SetArray(so, "slots", slots);
+            SetArray(so, "laneButtons", laneButtons);
+            SetArray(so, "laneLabels", laneLabels);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return panel;
@@ -753,7 +793,7 @@ namespace Solutio.EditorTools
             title.characterSpacing = 3f;
 
             TMP_Text legend = CreateText("Txt_RarityLegend", panel, BuildRarityLegend(), 16f, DraftPalette.Muted, TextAlignmentOptions.MidlineRight, false);
-            Place(legend.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-35f, -20f), new Vector2(620f, 32f));
+            Place(legend.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-35f, -8f), new Vector2(620f, 24f));
             legend.richText = true;
 
             RectTransform row = CreateRect("StashCells", panel);
@@ -863,7 +903,7 @@ namespace Solutio.EditorTools
             }
 
             statusText = CreateText("Txt_AiStatus", panel, "Экипировка противника скрыта до начала боя", 16f, DraftPalette.Muted, TextAlignmentOptions.Center, false);
-            Place(statusText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(panelWidth - 30f, 54f), new Vector2(0.5f, 0f));
+            Place(statusText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(panelWidth - 40f, 40f), new Vector2(0.5f, 0f));
             statusText.textWrappingMode = TextWrappingModes.Normal;
             statusText.fontStyle = FontStyles.Italic;
         }
@@ -943,7 +983,7 @@ namespace Solutio.EditorTools
         private static EquipTooltip BuildTooltip(RectTransform overlay)
         {
             RectTransform root = CreateRect("Tooltip", overlay);
-            Place(root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360f, 196f), new Vector2(0f, 1f));
+            Place(root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360f, 276f), new Vector2(0f, 1f));
             CanvasGroup group = root.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
             group.blocksRaycasts = false;
@@ -973,10 +1013,15 @@ namespace Solutio.EditorTools
             Place(rarityText.rectTransform, topLeft, topLeft, new Vector2(18f, -44f), new Vector2(324f, 24f));
 
             TMP_Text bonusText = CreateText("Txt_Bonus", root, "+0  Атака", 20f, DraftPalette.TextLight, TextAlignmentOptions.TopLeft, false);
-            Place(bonusText.rectTransform, topLeft, topLeft, new Vector2(18f, -74f), new Vector2(324f, 80f));
+            Place(bonusText.rectTransform, topLeft, topLeft, new Vector2(18f, -74f), new Vector2(324f, 66f));
             bonusText.richText = true;
             bonusText.textWrappingMode = TextWrappingModes.Normal;
             bonusText.lineSpacing = -6f;
+
+            TMP_Text effectText = CreateText("Txt_Effect", root, string.Empty, 16f, DraftPalette.TextLight, TextAlignmentOptions.TopLeft, false);
+            Place(effectText.rectTransform, topLeft, topLeft, new Vector2(18f, -146f), new Vector2(324f, 84f));
+            effectText.richText = true;
+            effectText.textWrappingMode = TextWrappingModes.Normal;
 
             TMP_Text hintText = CreateText("Txt_Hint", root, "Подсказка", 13f, DraftPalette.Muted, TextAlignmentOptions.BottomLeft, false);
             Place(hintText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 10f), new Vector2(324f, 34f), new Vector2(0f, 0f));
@@ -991,6 +1036,7 @@ namespace Solutio.EditorTools
             SetRef(so, "rarityText", rarityText);
             SetRef(so, "bonusText", bonusText);
             SetRef(so, "hintText", hintText);
+            SetRef(so, "effectText", effectText);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return tooltip;
